@@ -1,0 +1,30 @@
+package com.techsur.peaks.repository;
+
+import com.techsur.peaks.entity.MissionAssignment;
+import com.techsur.peaks.enums.MissionAssignmentStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface MissionAssignmentRepository extends JpaRepository<MissionAssignment, Long> {
+
+    Optional<MissionAssignment> findByMissionId(Long missionId);
+
+    boolean existsByMissionId(Long missionId);
+
+    @EntityGraph(attributePaths = {"mission", "explorer"})
+    List<MissionAssignment> findByExplorerId(Long explorerId);
+
+    @EntityGraph(attributePaths = {"mission", "explorer"})
+    List<MissionAssignment> findByExplorerIdAndStatus(Long explorerId, MissionAssignmentStatus status);
+
+    @Modifying
+    @Query("delete from MissionAssignment a where a.id = :id and a.explorer.id = :explorerId and a.status = :status")
+    int deleteByIdAndExplorerIdAndStatus(@Param("id") Long id, @Param("explorerId") Long explorerId,
+            @Param("status") MissionAssignmentStatus status);
+}
