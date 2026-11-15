@@ -1,0 +1,184 @@
+﻿import { useEffect, useState } from "react"
+import { Compass } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { api } from "@/lib/api"
+import type { Label, Mission } from "@/lib/api"
+import { LabelFilter } from "./LabelFilter"
+import { MissionCard } from "./MissionCard"
+import { MissionFilters } from "./MissionFilters"
+
+export function MissionBoard({
+  onOpenMission,
+  onMissionAccepted,
+  assignedMissionIds,
+}: {
+  onOpenMission: (id: number) => void
+  onMissionAccepted: (id: number) => void
+  assignedMissionIds: number[]
+}) {
+  const [search, setSearch] = useState("")
+  const [debouncedSearch, setDebouncedSearch] = useState("")
+  const [difficulty, setDifficulty] = useState("")
+  const [selectedLabels, setSelectedLabels] = useState<string[]>([])
+  const [missions, setMissions] = useState<Mission[]>([])
+  const [labels, setLabels] = useState<Label[]>([])
+  const [loading, setLoading] = useState(true)
+  const [labelsLoading, setLabelsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [labelsError, setLabelsError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [labelsAttempt, setLabelsAttempt] = useState(0)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 300)
+    return () => window.clearTimeout(timer)
+  }, [search])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setError(null)
+    api
+      .missions(
+        { search: debouncedSearch, difficulty, labels: selectedLabels },
+        controller.signal,
+      )
+      .then(setMissions)
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setError(
+            error instanceof Error ? error.message : "Could not load missions.",
+          )
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [debouncedSearch, difficulty, selectedLabels, attempt])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLabelsLoading(true)
+    setLabelsError(null)
+    api
+      .labels(controller.signal)
+      .then(setLabels)
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setLabelsError(
+            error instanceof Error ? error.message : "Please try again.",
+          )
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLabelsLoading(false)
+      })
+    return () => controller.abort()
+  }, [labelsAttempt])
+
+  const hasFilters = Boolean(search || difficulty || selectedLabels.length)
+  const clear = () => {
+    setSearch("")
+    setDebouncedSearch("")
+    setDifficulty("")
+    setSelectedLabels([])
+  }
+  return (
+    <section aria-labelledby="board-heading">
+      <div className="mb-5 flex items-end justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-400">
+            Find your next challenge
+          </p>
+          <h2 id="board-heading" className="mt-1 text-xl font-semibold">
+            Mission Board
+          </h2>
+        </div>
+        <Compass className="size-5 text-slate-600" />
+      </div>
+      <div className="mb-6 space-y-5 rounded-xl border border-slate-800 bg-slate-900/50 p-4 sm:p-5">
+        <MissionFilters
+          search={search}
+          difficulty={difficulty}
+          onSearchChange={setSearch}
+          onDifficultyChange={setDifficulty}
+          onClear={clear}
+          hasFilters={hasFilters}
+        />
+        <LabelFilter
+          labels={labels}
+          selected={selectedLabels}
+          onToggle={(name) =>
+            setSelectedLabels((current) =>
+              current.includes(name)
+                ? current.filter((item) => item !== name)
+                : [...current, name],
+            )
+          }
+          loading={labelsLoading}
+          error={labelsError}
+          onRetry={() => setLabelsAttempt((value) => value + 1)}
+        />
+      </div>
+      {loading || search !== debouncedSearch ? (
+        <div role="status" className="grid gap-4 sm:grid-cols-2">
+          <span className="sr-only">Loading missions</span>
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/70 p-6"
+            >
+              <div className="h-10 w-10 animate-pulse rounded-xl bg-slate-800" />
+              <div className="h-5 w-3/4 animate-pulse rounded bg-slate-800" />
+              <div className="h-12 animate-pulse rounded bg-slate-800" />
+              <div className="h-5 w-1/2 animate-pulse rounded bg-slate-800" />
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="space-y-3 rounded-xl border border-rose-900/50 bg-rose-950/20 p-5 text-sm text-rose-300"
+        >
+          <p>Could not load missions. {error}</p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            Try again
+          </Button>
+        </div>
+      ) : missions.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-700 p-8 text-center">
+          <p className="font-medium text-slate-200">
+            {hasFilters
+              ? "No missions match these filters."
+              : "No published missions yet."}
+          </p>
+          <p className="mt-2 text-sm text-slate-400">
+            {hasFilters
+              ? "Try another search or clear your filters."
+              : "Check back later for new missions."}
+          </p>
+          {hasFilters && (
+            <Button variant="outline" className="mt-4" onClick={clear}>
+              Clear filters
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {missions.map((mission) => (
+            <MissionCard
+              key={mission.id}
+              mission={mission}
+              onOpen={onOpenMission}
+              onAccepted={onMissionAccepted}
+              isAssigned={assignedMissionIds.includes(mission.id)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}

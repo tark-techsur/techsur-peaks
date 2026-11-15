@@ -1,4 +1,4 @@
 .env
 .env.*
 !.env.example
-backend/tracks/.env
+backend/peaks/.env
