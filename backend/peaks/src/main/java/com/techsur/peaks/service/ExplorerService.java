@@ -2,8 +2,11 @@ package com.techsur.peaks.service;
 
 import com.techsur.peaks.dto.ExplorerInfoUpdateRequest;
 import com.techsur.peaks.dto.ExplorerResponse;
+import com.techsur.peaks.dto.ExplorerOnboardingRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import com.techsur.peaks.entity.Label;
 import com.techsur.peaks.entity.Explorer;
+import com.techsur.peaks.enums.ExplorerRank;
 import com.techsur.peaks.repository.LabelRepository;
 import com.techsur.peaks.repository.ExplorerRepository;
 
@@ -26,6 +29,19 @@ public class ExplorerService {
 
     private final ExplorerRepository explorerRepository;
     private final LabelRepository labelRepository;
+    private final JdbcTemplate jdbc;
+
+    @Transactional
+    public ExplorerResponse createForAuthUser(String subject, ExplorerOnboardingRequest request) {
+        jdbc.update("INSERT INTO explorers (auth_user_id, first_name, last_name, job_title, location, bio) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (auth_user_id) DO NOTHING",
+            subject, request.firstName().trim(), request.lastName().trim(),
+            blankToNull(request.jobTitle()), blankToNull(request.location()), blankToNull(request.bio()));
+        return toExplorerResponse(explorerRepository.findByAuthUserId(subject).orElseThrow());
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
 
     @Transactional(readOnly = true)
     public ExplorerResponse getExplorerById(Long id) {
@@ -130,6 +146,7 @@ public class ExplorerService {
             explorer.getProfileImageUrl(),
             explorer.getBio(),
             explorer.getTotalMiles(),
+            ExplorerRank.fromLevel(ExplorerProgressService.calculateLevel(explorer.getTotalMiles())),
             explorer.getTicketsBalance(),
             explorer.getLabels()
                 .stream()

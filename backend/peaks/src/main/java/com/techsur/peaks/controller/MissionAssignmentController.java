@@ -1,10 +1,9 @@
 package com.techsur.peaks.controller;
 
-import com.techsur.peaks.dto.MissionAssignmentRequest;
+import com.techsur.peaks.security.CurrentExplorer;
 import com.techsur.peaks.dto.MissionAssignmentResponse;
 import com.techsur.peaks.enums.MissionAssignmentStatus;
 import com.techsur.peaks.service.MissionAssignmentResponseService;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -18,17 +17,23 @@ import java.util.Locale;
 @RequiredArgsConstructor
 public class MissionAssignmentController {
     private final MissionAssignmentResponseService assignmentService;
+    private final CurrentExplorer current;
 
     @PostMapping("/missions/{missionId}/assign-mission")
     @ResponseStatus(HttpStatus.CREATED)
-    public MissionAssignmentResponse acceptMission(@PathVariable Long missionId,
-            @Valid @RequestBody MissionAssignmentRequest request) {
-        return assignmentService.acceptMission(missionId, request.explorerId());                                    
+    public MissionAssignmentResponse acceptMission(@PathVariable Long missionId) {
+        return assignmentService.acceptMission(missionId, current.get().getId());
+    }
+
+    @PostMapping("/assignments/{assignmentId}/complete")
+    public MissionAssignmentResponse completeAssignment(@PathVariable Long assignmentId) {
+        return assignmentService.completeAssignment(assignmentId, current.get().getId());
     }
 
     @GetMapping("/explorers/{explorerId}/get-assignments")
     public List<MissionAssignmentResponse> getExplorerAssignments(@PathVariable Long explorerId,
             @RequestParam(required = false) String status) {
+        current.requireOwner(explorerId);
         MissionAssignmentStatus parsedStatus = null;
         if (status != null) {
             try {
@@ -43,6 +48,7 @@ public class MissionAssignmentController {
     @DeleteMapping("/explorers/{explorerId}/reset-assignment/{assignmentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resetAssignment(@PathVariable Long explorerId, @PathVariable Long assignmentId) {
+        current.requireOwner(explorerId);
         assignmentService.resetAssignment(explorerId, assignmentId);
     }
 }

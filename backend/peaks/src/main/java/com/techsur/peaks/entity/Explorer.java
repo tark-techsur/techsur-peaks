@@ -18,6 +18,9 @@ public class Explorer {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "auth_user_id", unique = true)
+    private String authUserId;
+
     @Column(name = "first_name", nullable = false)
     private String firstName;
 

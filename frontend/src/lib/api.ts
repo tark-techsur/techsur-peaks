@@ -1,3 +1,5 @@
+import { authHeaders } from "./auth"
+
 export type Mission = {
   id: number
   title: string
@@ -25,6 +27,7 @@ export type Explorer = {
   profileImageUrl: string | null
   bio: string | null
   totalMiles: number
+  rank: string
   ticketsBalance: number
   labels: string[]
   createdAt: string
@@ -44,6 +47,7 @@ export type MissionAssignment = {
   explorerId: number
   status: string
   acceptedAt: string
+  approvedAt: string | null
   mission: Pick<
     Mission,
     "id" | "title" | "difficulty" | "milesReward" | "ticketsReward"
@@ -55,7 +59,7 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   try {
     response = await fetch(`/api${path}`, {
       signal,
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", ...await authHeaders() },
     })
   } catch (error) {
     if (signal?.aborted) throw error
@@ -69,6 +73,25 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 
 export const api = {
+  me: (signal?: AbortSignal) => get<Explorer>("/me", signal),
+  uploadPhoto: async (file: File) => {
+    const data = new FormData()
+    data.append("file", file)
+    const response = await fetch("/api/me/photo", { method: "POST", headers: await authHeaders(), body: data })
+    if (response.status === 503) throw new Error("Photo storage is not configured yet.")
+    if (response.status === 400 || response.status === 413) throw new Error("Choose a valid JPEG or PNG under 5 MB and 4096 pixels.")
+    if (!response.ok) throw new Error("Could not upload your photo. Please try again.")
+  },
+  photo: async (id: number, signal: AbortSignal) => {
+    const response = await fetch(`/api/explorers/${id}/photo`, { headers: await authHeaders(), signal })
+    if (!response.ok) throw new Error("Could not load photo")
+    return response.blob()
+  },
+  onboard: async (profile: { firstName: string; lastName: string; jobTitle: string; location: string; bio: string }) => {
+    const response = await fetch("/api/me", { method: "POST", headers: { "Content-Type": "application/json", ...await authHeaders() }, body: JSON.stringify(profile) })
+    if (!response.ok) throw new Error("Could not create your profile. Please try again.")
+    return response.json() as Promise<Explorer>
+  },
   missions: (filters: MissionFilters = {}, signal?: AbortSignal) => {
     const query = new URLSearchParams()
     if (filters.search?.trim()) query.set("search", filters.search.trim())
@@ -90,12 +113,23 @@ export const api = {
       `/explorers/${id}/get-assignments?status=ACTIVE`,
       signal,
     ),
+  completedAssignments: (id: number, signal?: AbortSignal) =>
+    get<MissionAssignment[]>(`/explorers/${id}/get-assignments?status=APPROVED`, signal),
+  completeAssignment: async (assignmentId: number) => {
+    const response = await fetch(`/api/assignments/${assignmentId}/complete`, {
+      method: "POST", headers: { Accept: "application/json", ...await authHeaders() },
+    })
+    if (!response.ok) throw new Error(response.status === 409
+      ? "Only active missions can be completed."
+      : `Could not complete the mission (${response.status}). Please try again.`)
+    return response.json() as Promise<MissionAssignment>
+  },
   resetAssignment: async (explorerId: number, assignmentId: number) => {
     let response: Response
     try {
       response = await fetch(
         `/api/explorers/${explorerId}/reset-assignment/${assignmentId}`,
-        { method: "DELETE" },
+        { method: "DELETE", headers: await authHeaders() },
       )
     } catch {
       throw new Error("Could not reach the server. Please try again.")
@@ -108,16 +142,15 @@ export const api = {
       )
     }
   },
-  acceptMission: async (missionId: number, explorerId: number) => {
+  acceptMission: async (missionId: number) => {
     let response: Response
     try {
       response = await fetch(`/api/missions/${missionId}/assign-mission`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           Accept: "application/json",
+          ...await authHeaders(),
         },
-        body: JSON.stringify({ explorerId }),
       })
     } catch {
       throw new Error("Could not reach the server. Please try again.")
@@ -133,9 +166,3 @@ export const api = {
     return response.json() as Promise<MissionAssignment>
   },
 }
-
-const configuredExplorerId = Number(import.meta.env.VITE_EXPLORER_ID ?? 1)
-export const explorerId =
-  Number.isSafeInteger(configuredExplorerId) && configuredExplorerId > 0
-    ? configuredExplorerId
-    : 1

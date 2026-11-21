@@ -1,6 +1,8 @@
 package com.techsur.peaks.controller;
 
 import com.techsur.peaks.dto.MissionAssignmentResponse;
+import com.techsur.peaks.security.CurrentExplorer;
+import com.techsur.peaks.entity.Explorer;
 import com.techsur.peaks.dto.MissionSummaryResponse;
 import com.techsur.peaks.enums.MissionAssignmentStatus;
 import com.techsur.peaks.enums.MissionDifficulty;
@@ -23,14 +25,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MissionAssignmentControllerTest {
     private MissionAssignmentResponseService service;
     private MockMvc mvc;
+    private CurrentExplorer current;
     private MissionAssignmentResponse response;
 
     @BeforeEach
     void setUp() {
         service = mock(MissionAssignmentResponseService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new MissionAssignmentController(service)).build();
+        current = mock(CurrentExplorer.class);
+        Explorer explorer = new Explorer();
+        explorer.setId(2L);
+        when(current.get()).thenReturn(explorer);
+        mvc = MockMvcBuilders.standaloneSetup(new MissionAssignmentController(service, current)).build();
         response = new MissionAssignmentResponse(3L, 2L, MissionAssignmentStatus.ACTIVE,
-            OffsetDateTime.parse("2026-01-01T12:00:00Z"),
+            OffsetDateTime.parse("2026-01-01T12:00:00Z"), null,
             new MissionSummaryResponse(1L, "Build an API", MissionDifficulty.BEGINNER, 50, 10));
     }
 
@@ -57,11 +64,20 @@ class MissionAssignmentControllerTest {
     }
 
     @Test
-    void rejectsMissingOrInvalidExplorerId() throws Exception {
-        for (String body : List.of("{}", "{\"explorerId\":null}", "{\"explorerId\":0}", "{")) {
-            mvc.perform(post("/api/missions/1/assign-mission").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isBadRequest());
-        }
+    void ignoresExplorerIdSuppliedByClient() throws Exception {
+        when(service.acceptMission(1L, 2L)).thenReturn(response);
+        mvc.perform(post("/api/missions/1/assign-mission").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"explorerId\":999}"))
+            .andExpect(status().isCreated());
+        verify(service).acceptMission(1L, 2L);
+        verify(service, never()).acceptMission(1L, 999L);
+    }
+
+    @Test
+    void rejectsAccessToAnotherExplorerAssignments() throws Exception {
+        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN)).when(current).requireOwner(999L);
+        mvc.perform(get("/api/explorers/999/get-assignments")).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/explorers/999/reset-assignment/3")).andExpect(status().isForbidden());
         verifyNoInteractions(service);
     }
 
@@ -100,5 +116,12 @@ class MissionAssignmentControllerTest {
             .andExpect(status().isBadRequest());
         when(service.getExplorerAssignments(2L, null)).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND));
         mvc.perform(get("/api/explorers/2/get-assignments")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void completesForAuthenticatedExplorer() throws Exception {
+        when(service.completeAssignment(3L, 2L)).thenReturn(response);
+        mvc.perform(post("/api/assignments/3/complete")).andExpect(status().isOk());
+        verify(service).completeAssignment(3L, 2L);
     }
 }
