@@ -174,4 +174,35 @@ class MissionAssignmentServiceTest {
             () -> service.resetAssignment(2L, 3L)).getStatusCode());
         verify(assignments).deleteByIdAndExplorerIdAndStatus(3L, 2L, MissionAssignmentStatus.ACTIVE);
     }
+
+    @Test
+    void completesAndAwardsExactlyOnce() {
+        Mission mission = publishedMission();
+        mission.setMilesReward(500); mission.setTicketsReward(7);
+        Explorer explorer = explorer();
+        MissionAssignment assignment = new MissionAssignment();
+        assignment.setMission(mission); assignment.setExplorer(explorer);
+        assignment.setStatus(MissionAssignmentStatus.ACTIVE);
+        when(assignments.findOwnedForUpdate(3L, 2L)).thenReturn(Optional.of(assignment));
+        when(explorers.findByIdForUpdate(2L)).thenReturn(Optional.of(explorer));
+        service.completeAssignment(3L, 2L);
+        var approvedAt = assignment.getApprovedAt();
+        service.completeAssignment(3L, 2L);
+        assertEquals(MissionAssignmentStatus.APPROVED, assignment.getStatus());
+        assertNotNull(approvedAt); assertEquals(approvedAt, assignment.getApprovedAt());
+        assertEquals(600, explorer.getTotalMiles()); assertEquals(27, explorer.getTicketsBalance());
+        verify(explorers, times(1)).findByIdForUpdate(2L);
+    }
+
+    @Test
+    void rejectsMissingForeignAndSubmittedAssignments() {
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+            () -> service.completeAssignment(3L, 9L)).getStatusCode());
+        MissionAssignment assignment = new MissionAssignment();
+        assignment.setStatus(MissionAssignmentStatus.SUBMITTED);
+        when(assignments.findOwnedForUpdate(3L, 2L)).thenReturn(Optional.of(assignment));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+            () -> service.completeAssignment(3L, 2L)).getStatusCode());
+        verify(explorers, never()).findByIdForUpdate(any());
+    }
 }

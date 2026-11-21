@@ -8,20 +8,28 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { api } from "@/lib/api"
-import type { Mission } from "@/lib/api"
+import type { Mission, MissionAssignment } from "@/lib/api"
 import { DifficultyBadge, MissionLabels } from "./MissionCard"
+import { Footprints, Ticket } from "lucide-react"
 
 export function MissionDetailsDialog({
   id,
   onClose,
+  activeAssignment,
+  completing,
+  onComplete,
 }: {
   id: number
   onClose: () => void
+  activeAssignment?: MissionAssignment
+  completing: boolean
+  onComplete: (assignment: MissionAssignment) => Promise<string | null>
 }) {
   const [mission, setMission] = useState<Mission | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [attempt, setAttempt] = useState(0)
+  const [completionError, setCompletionError] = useState<string | null>(null)
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
@@ -52,7 +60,7 @@ export function MissionDetailsDialog({
     >
       <DialogContent className="dark max-h-[90vh] overflow-y-auto border border-slate-700 bg-slate-900 text-slate-100 sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Mission details</DialogTitle>
+          <DialogTitle>Mission Details</DialogTitle>
           <DialogDescription>
             Explore the mission and its rewards.
           </DialogDescription>
@@ -79,7 +87,6 @@ export function MissionDetailsDialog({
             <div className="space-y-5 pt-2">
               <div className="flex gap-2">
                 <DifficultyBadge difficulty={mission.difficulty} />
-                <span className="text-xs text-slate-400">{mission.status}</span>
               </div>
               <div>
                 <h3 className="text-xl font-semibold">{mission.title}</h3>
@@ -88,18 +95,36 @@ export function MissionDetailsDialog({
                 </p>
               </div>
               <div className="flex gap-5 text-sm font-medium text-amber-300">
-                <span>{mission.milesReward.toLocaleString()} miles</span>
-                <span>{mission.ticketsReward.toLocaleString()} tickets</span>
+                <span className="flex items-center gap-1">
+                  <Footprints className="size-3.5" />
+                  {mission.milesReward.toLocaleString()} miles
+                </span>
+                <span className="flex items-center gap-1">
+                  <Ticket className="size-3.5" />
+                  {mission.ticketsReward.toLocaleString()} tickets
+                </span>
               </div>
               <MissionLabels labels={mission.labels} />
-              <div className="border-t border-slate-800 pt-3 text-xs text-slate-500">
-                <p>
-                  Created {new Date(mission.createdAt).toLocaleDateString()}
-                </p>
-                <p>
-                  Updated {new Date(mission.updatedAt).toLocaleDateString()}
-                </p>
+              <div className="flex items-center justify-between gap-4 border-t border-slate-800 pt-3">
+                <div className="text-xs text-slate-500">
+                  <p>Created {new Date(mission.createdAt).toLocaleDateString()}</p>
+                  <p>Updated {new Date(mission.updatedAt).toLocaleDateString()}</p>
+                </div>
+                <Button
+                  size="sm"
+                  disabled={!activeAssignment || completing}
+                  onClick={async () => {
+                    if (!activeAssignment) return
+                    setCompletionError(null)
+                    const error = await onComplete(activeAssignment)
+                    if (error) setCompletionError(error)
+                    else onClose()
+                  }}
+                >
+                  {completing ? "Completing..." : "Complete"}
+                </Button>
               </div>
+              {completionError && <p role="alert" className="text-sm text-rose-300">{completionError}</p>}
             </div>
           )
         )}

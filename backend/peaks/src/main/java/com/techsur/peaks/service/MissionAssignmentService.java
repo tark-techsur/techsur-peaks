@@ -61,6 +61,24 @@ public class MissionAssignmentService {
         }
     }
 
+    @Transactional
+    public MissionAssignment completeAssignment(Long assignmentId, Long explorerId) {
+        MissionAssignment assignment = assignmentRepository.findOwnedForUpdate(assignmentId, explorerId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assignment not found"));
+        if (assignment.getStatus() == MissionAssignmentStatus.APPROVED) return assignment;
+        if (assignment.getStatus() != MissionAssignmentStatus.ACTIVE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only active assignments can be completed");
+        }
+        Explorer explorer = explorerRepository.findByIdForUpdate(explorerId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Explorer not found"));
+        Mission mission = assignment.getMission();
+        explorer.setTotalMiles(Math.addExact(explorer.getTotalMiles(), mission.getMilesReward()));
+        explorer.setTicketsBalance(Math.addExact(explorer.getTicketsBalance(), mission.getTicketsReward()));
+        assignment.setStatus(MissionAssignmentStatus.APPROVED);
+        assignment.setApprovedAt(OffsetDateTime.now());
+        return assignment;
+    }
+
     @Transactional(readOnly = true)
     public List<MissionAssignment> getExplorerAssignments(Long explorerId) {
         return getExplorerAssignments(explorerId, null);

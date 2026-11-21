@@ -8,5 +8,6 @@ public record MissionAssignmentResponse(
     Long explorerId,
     MissionAssignmentStatus status,
     OffsetDateTime acceptedAt,
+    OffsetDateTime approvedAt,
     MissionSummaryResponse mission
 ) {}

@@ -25,6 +25,11 @@ public class MissionAssignmentResponseService {
         return toResponse(assignmentService.acceptMission(missionId, explorerId));
     }
 
+    @Transactional
+    public MissionAssignmentResponse completeAssignment(Long assignmentId, Long explorerId) {
+        return toResponse(assignmentService.completeAssignment(assignmentId, explorerId));
+    }
+
     @Transactional(readOnly = true)
     public List<MissionAssignmentResponse> getExplorerAssignments(Long explorerId, MissionAssignmentStatus status) {
         return assignmentService.getExplorerAssignments(explorerId, status).stream()
@@ -35,7 +40,7 @@ public class MissionAssignmentResponseService {
     private MissionAssignmentResponse toResponse(MissionAssignment assignment) {
         Mission mission = assignment.getMission();
         return new MissionAssignmentResponse(
-            assignment.getId(), assignment.getExplorer().getId(), assignment.getStatus(), assignment.getAcceptedAt(),
+            assignment.getId(), assignment.getExplorer().getId(), assignment.getStatus(), assignment.getAcceptedAt(), assignment.getApprovedAt(),
             new MissionSummaryResponse(mission.getId(), mission.getTitle(), mission.getDifficulty(),
                 mission.getMilesReward(), mission.getTicketsReward())
         );
