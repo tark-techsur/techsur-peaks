@@ -1,6 +1,7 @@
 package com.techsur.peaks.dto;
 
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.techsur.peaks.enums.ExplorerRank;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -13,6 +14,7 @@ import java.util.List;
     "profileImageUrl",
     "bio",
     "totalMiles",
+    "rank",
     "ticketsBalance",
     "labels",
     "createdAt",
@@ -27,6 +29,7 @@ public record ExplorerResponse(
     String profileImageUrl,
     String bio,
     Integer totalMiles,
+    ExplorerRank rank,
     Integer ticketsBalance,
     List<String> labels,
     OffsetDateTime createdAt,

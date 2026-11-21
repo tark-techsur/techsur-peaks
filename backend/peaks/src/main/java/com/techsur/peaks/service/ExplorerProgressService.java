@@ -63,7 +63,7 @@ public class ExplorerProgressService {
         );
     }
 
-    private int calculateLevel(int totalMiles) {
+    public static int calculateLevel(int totalMiles) {
         return Math.min(
             MAX_LEVEL,
             (totalMiles / MILES_PER_LEVEL) + 1
