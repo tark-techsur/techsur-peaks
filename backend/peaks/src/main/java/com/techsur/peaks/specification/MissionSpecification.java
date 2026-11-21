@@ -1,6 +1,8 @@
 package com.techsur.peaks.specification;
 
 import com.techsur.peaks.entity.Mission;
+import com.techsur.peaks.entity.MissionAssignment;
+import com.techsur.peaks.enums.MissionAssignmentStatus;
 import com.techsur.peaks.entity.Label;
 import com.techsur.peaks.enums.MissionDifficulty;
 import com.techsur.peaks.enums.MissionStatus;
@@ -20,6 +22,19 @@ public class MissionSpecification {
     public static Specification<Mission> hasStatus(MissionStatus status) {
         return (root, query, cb) ->
             cb.equal(root.get("status"), status);
+    }
+
+    public static Specification<Mission> availableOrOwnedActive(Long explorerId) {
+        return (root, query, cb) -> {
+            Subquery<Long> unavailable = query.subquery(Long.class);
+            var assignment = unavailable.from(MissionAssignment.class);
+            unavailable.select(assignment.get("id")).where(
+                cb.equal(assignment.get("mission").get("id"), root.get("id")),
+                cb.or(
+                    cb.notEqual(assignment.get("explorer").get("id"), explorerId),
+                    cb.notEqual(assignment.get("status"), MissionAssignmentStatus.ACTIVE)));
+            return cb.not(cb.exists(unavailable));
+        };
     }
 
     public static Specification<Mission> hasDifficulty(MissionDifficulty difficulty) {

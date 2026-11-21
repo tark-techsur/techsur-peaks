@@ -4,6 +4,7 @@ package com.techsur.peaks.controller;
 import com.techsur.peaks.dto.MissionResponse;
 import com.techsur.peaks.enums.MissionDifficulty;
 import com.techsur.peaks.service.MissionService;
+import com.techsur.peaks.security.CurrentExplorer;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,6 +25,7 @@ import java.util.Locale;
 public class MissionController {
 
     private final MissionService missionService;
+    private final CurrentExplorer current;
 
     @GetMapping("/{id}")
     public MissionResponse getMissionById(@PathVariable Long id) {
@@ -52,7 +54,7 @@ public class MissionController {
         }
 
         return missionService.searchMissions(
-        search, parsedDifficulty, labels
+        search, parsedDifficulty, labels, current.get().getId()
         );
     }
 

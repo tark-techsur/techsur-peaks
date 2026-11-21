@@ -86,10 +86,11 @@ public class MissionService {
     public List<MissionResponse> searchMissions(
             String search,
             MissionDifficulty difficulty,
-            List<String> labels) {
+            List<String> labels, Long explorerId) {
 
         Specification<Mission> spec =
-            MissionSpecification.hasStatus(MissionStatus.PUBLISHED);
+            MissionSpecification.hasStatus(MissionStatus.PUBLISHED)
+                .and(MissionSpecification.availableOrOwnedActive(explorerId));
 
         if (search != null && !search.isBlank()) {
             spec = spec.and(MissionSpecification.containsText(search));

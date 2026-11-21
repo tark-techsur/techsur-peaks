@@ -153,7 +153,7 @@ export function MissionBoard({
           <p className="font-medium text-slate-200">
             {hasFilters
               ? "No missions match these filters."
-              : "No published missions yet."}
+              : "No missions are available right now."}
           </p>
           <p className="mt-2 text-sm text-slate-400">
             {hasFilters

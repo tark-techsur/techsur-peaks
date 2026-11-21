@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import type { Mission } from "@/lib/api"
-import { api, explorerId } from "@/lib/api"
+import { api } from "@/lib/api"
 
 const difficultyColors: Record<string, string> = {
   Beginner: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
@@ -65,7 +65,7 @@ export function MissionCard({
     setAccepting(true)
     setError(null)
     try {
-      await api.acceptMission(mission.id, explorerId)
+      await api.acceptMission(mission.id)
       onAccepted(mission.id)
     } catch (error) {
       setError(
