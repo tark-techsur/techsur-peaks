@@ -3,4 +3,8 @@ import { createRoot } from "react-dom/client"
 import "./index.css"
 import { AuthGate } from "./AuthGate"
 
-createRoot(document.getElementById("root")!).render(<StrictMode><AuthGate /></StrictMode>)
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <AuthGate />
+  </StrictMode>,
+)

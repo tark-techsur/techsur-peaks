@@ -15,7 +15,9 @@ public class CurrentExplorerController {
     private final CurrentExplorer current;
     private final ExplorerService service;
     @GetMapping
-    public ExplorerResponse me() { return service.getExplorerById(current.get().getId()); }
+    public ExplorerResponse me() {
+        return service.getExplorerById(current.get().getId());
+    }
     @PostMapping
     public ExplorerResponse create(@Valid @RequestBody ExplorerOnboardingRequest request) {
         return service.createForAuthUser(current.subject(), request);

@@ -8,8 +8,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface ExplorerRepository
-        extends JpaRepository<Explorer, Long> {
+public interface ExplorerRepository extends JpaRepository<Explorer, Long> {
+    
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Explorer e where e.id = :id")
     Optional<Explorer> findByIdForUpdate(@Param("id") Long id);

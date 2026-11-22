@@ -107,8 +107,12 @@ export function MissionDetailsDialog({
               <MissionLabels labels={mission.labels} />
               <div className="flex items-center justify-between gap-4 border-t border-slate-800 pt-3">
                 <div className="text-xs text-slate-500">
-                  <p>Created {new Date(mission.createdAt).toLocaleDateString()}</p>
-                  <p>Updated {new Date(mission.updatedAt).toLocaleDateString()}</p>
+                  <p>
+                    Created {new Date(mission.createdAt).toLocaleDateString()}
+                  </p>
+                  <p>
+                    Updated {new Date(mission.updatedAt).toLocaleDateString()}
+                  </p>
                 </div>
                 <Button
                   size="sm"
@@ -124,7 +128,11 @@ export function MissionDetailsDialog({
                   {completing ? "Completing..." : "Complete"}
                 </Button>
               </div>
-              {completionError && <p role="alert" className="text-sm text-rose-300">{completionError}</p>}
+              {completionError && (
+                <p role="alert" className="text-sm text-rose-300">
+                  {completionError}
+                </p>
+              )}
             </div>
           )
         )}

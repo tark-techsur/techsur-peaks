@@ -65,9 +65,14 @@ public class ProfilePhotoService {
                 var output = new ByteArrayOutputStream();
                 ImageIO.write(image, "png", output);
                 png = output.toByteArray();
-            } finally { reader.dispose(); }
-        } catch (ResponseStatusException ex) { throw ex; }
-        catch (IOException | RuntimeException ex) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid image", ex); }
+            } finally {
+                reader.dispose();
+            }
+        } catch (ResponseStatusException ex) {
+            throw ex;
+        } catch (IOException | RuntimeException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid image", ex);
+        }
         var explorer = explorers.findById(explorerId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         try (var s3 = client()) {
             s3.putObject(PutObjectRequest.builder().bucket(bucket).key(key(explorerId)).contentType("image/png").build(), RequestBody.fromBytes(png));
@@ -85,5 +90,7 @@ public class ProfilePhotoService {
         }
     }
 
-    private String key(Long explorerId) { return "explorer-photos/" + explorerId + "/profile.png"; }
+    private String key(Long explorerId) {
+        return "explorer-photos/" + explorerId + "/profile.png";
+    }
 }

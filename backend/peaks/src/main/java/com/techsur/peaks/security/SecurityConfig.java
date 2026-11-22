@@ -58,8 +58,11 @@ public class SecurityConfig {
                 for (var key : jwks.get(new JWKSelector(matcher), context)) {
                     if (key instanceof OctetKeyPair publicKey && !publicKey.isPrivate()
                             && token.verify(new Ed25519Verifier(publicKey))) {
-                        try { return token.getJWTClaimsSet(); }
-                        catch (java.text.ParseException ex) { throw new BadJOSEException("Invalid claims", ex); }
+                        try {
+                            return token.getJWTClaimsSet();
+                        } catch (java.text.ParseException ex) {
+                            throw new BadJOSEException("Invalid claims", ex);
+                        }
                     }
                 }
                 throw new BadJOSEException("Invalid token signature");
