@@ -16,6 +16,8 @@ class MissionCompletionIntegrationTest {
     @Autowired ExplorerProgressService progress;
     @Autowired ExplorerService explorerService;
     @Autowired MissionService missionService;
+    @Autowired JourneyService journeyService;
+    @Autowired LabelRepository labels;
     @Autowired ExplorerRepository explorers;
     @Autowired MissionRepository missions;
     @Autowired MissionAssignmentRepository assignments;
@@ -40,8 +42,16 @@ class MissionCompletionIntegrationTest {
     void concurrently(long a, long b) throws Exception {
         try (var executor = Executors.newFixedThreadPool(2)) {
             var gate = new CountDownLatch(1);
-            var first = executor.submit(() -> { gate.await(); service.completeAssignment(a, explorerId); return null; });
-            var second = executor.submit(() -> { gate.await(); service.completeAssignment(b, explorerId); return null; });
+            var first = executor.submit(() -> {
+                gate.await();
+                service.completeAssignment(a, explorerId);
+                return null;
+            });
+            var second = executor.submit(() -> {
+                gate.await();
+                service.completeAssignment(b, explorerId);
+                return null;
+            });
             gate.countDown(); first.get(15, TimeUnit.SECONDS); second.get(15, TimeUnit.SECONDS);
         }
     }
@@ -62,8 +72,34 @@ class MissionCompletionIntegrationTest {
         long otherId = explorers.saveAndFlush(other).getId();
         assertEquals(1, missionService.searchMissions(null, null, null, explorerId).size());
         assertTrue(missionService.searchMissions(null, null, null, otherId).isEmpty());
+        var missionId = assignments.findById(id).orElseThrow().getMission().getId();
+        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.acceptMission(missionId, otherId));
         service.resetAssignment(explorerId, id);
         assertEquals(1, missionService.searchMissions(null, null, null, otherId).size());
+    }
+
+    @Test @org.springframework.transaction.annotation.Transactional
+    void journeysCountCompletedMissionsForEachLabelAndOnlyTheirOwner() {
+        Label ai = new Label(); ai.setName("Journey test AI"); labels.saveAndFlush(ai);
+        Label api = new Label(); api.setName("Journey test API"); labels.saveAndFlush(api);
+        Label empty = new Label(); empty.setName("Journey test empty"); labels.saveAndFlush(empty);
+        long id = assignment(20, 2);
+        MissionAssignment a = assignments.findById(id).orElseThrow();
+        a.getMission().getLabels().add(ai); a.getMission().getLabels().add(api);
+        missions.saveAndFlush(a.getMission());
+        Explorer other = new Explorer(); other.setFirstName("Other"); other.setLastName("Explorer");
+        long otherId = explorers.saveAndFlush(other).getId();
+        assertEquals(0, journeyService.journeys(explorerId).stream().filter(j -> j.labelId().equals(ai.getId())).findFirst().orElseThrow().completedMissions());
+        service.completeAssignment(id, explorerId);
+        var results = journeyService.journeys(explorerId);
+        for (Label label : java.util.List.of(ai, api)) {
+            var journey = results.stream().filter(j -> j.labelId().equals(label.getId())).findFirst().orElseThrow();
+            assertEquals(1, journey.completedMissions());
+            assertEquals(10, journey.progressPercentage());
+            assertEquals("Unranked", journey.mastery());
+        }
+        assertEquals(0, results.stream().filter(j -> j.labelId().equals(empty.getId())).findFirst().orElseThrow().completedMissions());
+        assertEquals(0, journeyService.journeys(otherId).stream().filter(j -> j.labelId().equals(ai.getId())).findFirst().orElseThrow().completedMissions());
     }
 
     @Test void explorerResponsesUseTheSameRankAsProgress() {
@@ -108,8 +144,24 @@ class MissionCompletionIntegrationTest {
         long id = assignment(20, 2);
         try (var executor = Executors.newFixedThreadPool(2)) {
             var gate = new CountDownLatch(1);
-            var completed = executor.submit(() -> { gate.await(); try { service.completeAssignment(id, explorerId); return true; } catch (org.springframework.web.server.ResponseStatusException e) { return false; } });
-            var reset = executor.submit(() -> { gate.await(); try { service.resetAssignment(explorerId, id); return true; } catch (org.springframework.web.server.ResponseStatusException e) { return false; } });
+            var completed = executor.submit(() -> {
+                gate.await();
+                try {
+                    service.completeAssignment(id, explorerId);
+                    return true;
+                } catch (org.springframework.web.server.ResponseStatusException e) {
+                    return false;
+                }
+            });
+            var reset = executor.submit(() -> {
+                gate.await();
+                try {
+                    service.resetAssignment(explorerId, id);
+                    return true;
+                } catch (org.springframework.web.server.ResponseStatusException e) {
+                    return false;
+                }
+            });
             gate.countDown(); boolean didComplete = completed.get(15, TimeUnit.SECONDS); boolean didReset = reset.get(15, TimeUnit.SECONDS);
             assertNotEquals(didComplete, didReset);
             assertEquals(didComplete ? 510 : 490, explorers.findById(explorerId).orElseThrow().getTotalMiles());

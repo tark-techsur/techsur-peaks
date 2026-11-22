@@ -1,5 +1,12 @@
 ﻿import { useCallback, useEffect, useState } from "react"
-import { ArrowRight, CircleCheck, MapPin, Sparkles, Ticket, Users } from "lucide-react"
+import {
+  ArrowRight,
+  CircleCheck,
+  MapPin,
+  Sparkles,
+  Ticket,
+  Users,
+} from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,6 +24,7 @@ import { MissionBoard } from "@/components/mission/MissionBoard"
 import { MissionDetailsDialog } from "@/components/mission/MissionDetailsDialog"
 import { MissionRewardDialog } from "@/components/mission/MissionRewardDialog"
 import { RankIcon } from "@/components/RankIcon"
+import { JourneyCard } from "@/components/journey/JourneyCard"
 
 type State<T> = { data: T | null; error: string | null; loading: boolean }
 function useRemote<T>(load: (signal: AbortSignal) => Promise<T>) {
@@ -44,7 +52,6 @@ function useRemote<T>(load: (signal: AbortSignal) => Promise<T>) {
   }, [load, attempt])
   return { ...state, retry: () => setAttempt((value) => value + 1) }
 }
-
 
 function Status({
   loading,
@@ -81,22 +88,53 @@ function Status({
 const panel = "border-slate-800 bg-slate-900/70 text-slate-100 shadow-none"
 const number = (value: number) => value.toLocaleString()
 
-function Profile({ data, photoRevision = 0 }: { data: Explorer; photoRevision?: number }) {
+function Profile({
+  data,
+  photoRevision = 0,
+}: {
+  data: Explorer
+  photoRevision?: number
+}) {
   const [photo, setPhoto] = useState<string | null>(null)
   useEffect(() => {
     if (data.profileImageUrl !== `/api/explorers/${data.id}/photo`) return
     const controller = new AbortController()
     let objectUrl: string | null = null
     setPhoto(null)
-    api.photo(data.id, controller.signal).then((blob) => {
-      if (!controller.signal.aborted) { objectUrl = URL.createObjectURL(blob); setPhoto(objectUrl) }
-    }).catch(() => { /* Fall back to initials if the image cannot be loaded. */ })
-    return () => { controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl) }
+    api
+      .photo(data.id, controller.signal)
+      .then((blob) => {
+        if (!controller.signal.aborted) {
+          objectUrl = URL.createObjectURL(blob)
+          setPhoto(objectUrl)
+        }
+      })
+      .catch(() => {
+        /* Fall back to initials if the image cannot be loaded. */
+      })
+    return () => {
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
   }, [data.id, data.profileImageUrl, photoRevision])
   return (
     <div className="flex items-center gap-4">
-      <div aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-cyan-400/10 text-lg font-semibold text-cyan-300">
-        {photo ? <img src={photo} alt="" className="size-14 rounded-2xl object-cover" /> : <>{data.firstName[0]}{data.lastName[0]}</>}
+      <div
+        aria-hidden="true"
+        className="grid size-14 shrink-0 place-items-center rounded-2xl bg-cyan-400/10 text-lg font-semibold text-cyan-300"
+      >
+        {photo ? (
+          <img
+            src={photo}
+            alt=""
+            className="size-14 rounded-2xl object-cover"
+          />
+        ) : (
+          <>
+            {data.firstName[0]}
+            {data.lastName[0]}
+          </>
+        )}
       </div>
       <div className="min-w-0">
         <p className="font-semibold text-white">
@@ -117,20 +155,40 @@ function Profile({ data, photoRevision = 0 }: { data: Explorer; photoRevision?: 
   )
 }
 
-function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => void }) {
-  const loadProfile = useCallback((signal: AbortSignal) => api.explorer(explorerId, signal), [explorerId])
-  const loadProgress = useCallback((signal: AbortSignal) => api.progress(explorerId, signal), [explorerId])
-  const loadAssignments = useCallback((signal: AbortSignal) => api.activeAssignments(explorerId, signal), [explorerId])
-  const loadCompleted = useCallback((signal: AbortSignal) => api.completedAssignments(explorerId, signal), [explorerId])
+function App({
+  explorerId,
+  onSignOut,
+}: {
+  explorerId: number
+  onSignOut: () => void
+}) {
+  const loadProfile = useCallback(
+    (signal: AbortSignal) => api.explorer(explorerId, signal),
+    [explorerId],
+  )
+  const loadProgress = useCallback(
+    (signal: AbortSignal) => api.progress(explorerId, signal),
+    [explorerId],
+  )
+  const loadAssignments = useCallback(
+    (signal: AbortSignal) => api.activeAssignments(explorerId, signal),
+    [explorerId],
+  )
+  const loadCompleted = useCallback(
+    (signal: AbortSignal) => api.completedAssignments(explorerId, signal),
+    [explorerId],
+  )
   const profile = useRemote(loadProfile)
   const progress = useRemote(loadProgress)
   const directory = useRemote(api.explorers)
   const assignments = useRemote(loadAssignments)
   const completed = useRemote(loadCompleted)
+  const journeys = useRemote(api.journeys)
   const [boardRevision, setBoardRevision] = useState(0)
   const [completingId, setCompletingId] = useState<number | null>(null)
   const [selectedMission, setSelectedMission] = useState<number | null>(null)
-  const [rewardedMission, setRewardedMission] = useState<MissionAssignment | null>(null)
+  const [rewardedMission, setRewardedMission] =
+    useState<MissionAssignment | null>(null)
   const [acceptedIds, setAcceptedIds] = useState<number[]>([])
   const [resettingId, setResettingId] = useState<number | null>(null)
   const [resetError, setResetError] = useState<string | null>(null)
@@ -139,14 +197,20 @@ function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => v
   const [photoError, setPhotoError] = useState<string | null>(null)
 
   async function uploadPhoto(file: File) {
-    setPhotoBusy(true); setPhotoError(null)
+    setPhotoBusy(true)
+    setPhotoError(null)
     try {
       await api.uploadPhoto(file)
-      setPhotoRevision(value => value + 1)
-      profile.retry(); directory.retry()
+      setPhotoRevision((value) => value + 1)
+      profile.retry()
+      directory.retry()
     } catch (error) {
-      setPhotoError(error instanceof Error ? error.message : "Could not upload your photo.")
-    } finally { setPhotoBusy(false) }
+      setPhotoError(
+        error instanceof Error ? error.message : "Could not upload your photo.",
+      )
+    } finally {
+      setPhotoBusy(false)
+    }
   }
 
   async function completeAssignment(assignment: MissionAssignment) {
@@ -156,11 +220,19 @@ function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => v
       const completedAssignment = await api.completeAssignment(assignment.id)
       setSelectedMission(null)
       setRewardedMission(completedAssignment)
-      assignments.retry(); completed.retry(); profile.retry(); progress.retry(); directory.retry()
-      setBoardRevision(value => value + 1)
+      assignments.retry()
+      completed.retry()
+      profile.retry()
+      progress.retry()
+      directory.retry()
+      journeys.retry()
+      setBoardRevision((value) => value + 1)
       return null
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not complete the mission."
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Could not complete the mission."
       setResetError(message)
       return message
     } finally {
@@ -204,8 +276,14 @@ function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => v
             </div>
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span className="hidden size-2 rounded-full bg-emerald-400 sm:block" /> <span className="hidden sm:inline">Your learning journey</span>
-            <button className="ml-4 text-cyan-300 hover:underline" onClick={onSignOut}>Sign out</button>
+            <span className="hidden size-2 rounded-full bg-emerald-400 sm:block" />{" "}
+            <span className="hidden sm:inline">Your learning journey</span>
+            <button
+              className="ml-4 text-cyan-300 hover:underline"
+              onClick={onSignOut}
+            >
+              Sign out
+            </button>
           </div>
         </div>
       </header>
@@ -219,7 +297,8 @@ function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => v
               Your next journey starts here.
             </h1>
             <p className="mt-2 text-sm text-slate-400">
-              Complete missions, build your skills, and make your way to the summit.
+              Complete missions, build your skills, and make your way to the
+              summit.
             </p>
           </div>
         </div>
@@ -228,6 +307,10 @@ function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => v
             <TabsTrigger className="px-4 py-2" value="peaks">
               Mission Board
             </TabsTrigger>
+            <TabsTrigger className="px-4 py-2" value="journeys">
+              Your Journeys
+            </TabsTrigger>
+            <span aria-hidden="true" className="mx-2 h-6 w-px shrink-0 bg-slate-700" />
             <TabsTrigger className="px-4 py-2" value="profile">
               Explorer Profile
             </TabsTrigger>
@@ -314,16 +397,22 @@ function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => v
                               <Button
                                 size="sm"
                                 className="mt-3 mr-2"
-                                disabled={resettingId !== null || completingId !== null}
+                                disabled={
+                                  resettingId !== null || completingId !== null
+                                }
                                 onClick={() => completeAssignment(assignment)}
                               >
-                                {completingId === assignment.id ? "Completing..." : "Complete"}
+                                {completingId === assignment.id
+                                  ? "Completing..."
+                                  : "Complete"}
                               </Button>
                               <Button
                                 variant="outline"
                                 size="sm"
                                 className="mt-3"
-                                disabled={resettingId !== null || completingId !== null}
+                                disabled={
+                                  resettingId !== null || completingId !== null
+                                }
                                 onClick={() => resetAssignment(assignment)}
                               >
                                 {resettingId === assignment.id
@@ -339,17 +428,32 @@ function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => v
                 </Card>
                 <Card className={panel}>
                   <CardHeader>
-                    <CardTitle className="text-base">Completed Missions</CardTitle>
+                    <CardTitle className="text-base">
+                      Completed Missions
+                    </CardTitle>
                     <CardDescription>Your completed missions</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <Status {...completed} empty={completed.data?.length === 0 ? "No completed missions yet." : undefined}>
+                    <Status
+                      {...completed}
+                      empty={
+                        completed.data?.length === 0
+                          ? "No completed missions yet."
+                          : undefined
+                      }
+                    >
                       <div className="space-y-3">
-                        {completed.data?.map(assignment => (
-                          <div key={assignment.id} className="border-b border-slate-800 pb-3 last:border-0">
+                        {completed.data?.map((assignment) => (
+                          <div
+                            key={assignment.id}
+                            className="border-b border-slate-800 pb-3 last:border-0"
+                          >
                             <div className="flex items-center gap-2">
                               <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                                <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-emerald-400" />
+                                <CircleCheck
+                                  aria-hidden="true"
+                                  className="size-4 shrink-0 text-emerald-400"
+                                />
                                 {assignment.mission.title}
                               </p>
                               <Button
@@ -357,13 +461,19 @@ function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => v
                                 size="sm"
                                 className="shrink-0 text-cyan-300"
                                 aria-label={`View details for ${assignment.mission.title}`}
-                                onClick={() => setSelectedMission(assignment.mission.id)}
+                                onClick={() =>
+                                  setSelectedMission(assignment.mission.id)
+                                }
                               >
                                 <ArrowRight />
                               </Button>
                             </div>
                             <p className="mt-1 text-xs text-slate-400">
-                              {assignment.approvedAt ? new Date(assignment.approvedAt).toLocaleDateString() : "Completed"}
+                              {assignment.approvedAt
+                                ? new Date(
+                                    assignment.approvedAt,
+                                  ).toLocaleDateString()
+                                : "Completed"}
                             </p>
                           </div>
                         ))}
@@ -373,6 +483,33 @@ function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => v
                 </Card>
               </aside>
             </div>
+          </TabsContent>
+          <TabsContent value="journeys" className="mt-7">
+            <section aria-labelledby="journeys-heading">
+              <h2 id="journeys-heading" className="text-xl font-semibold">
+                Your Journeys
+              </h2>
+              <p className="mt-1 mb-5 text-sm text-slate-400">
+                Complete missions to build mastery and reach each summit.
+              </p>
+              <Status
+                {...journeys}
+                empty={
+                  journeys.data?.length === 0
+                    ? "No Journeys are available yet."
+                    : undefined
+                }
+              >
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {journeys.data
+                    ?.slice()
+                    .sort((a, b) => b.progressPercentage - a.progressPercentage)
+                    .map((journey) => (
+                      <JourneyCard key={journey.labelId} journey={journey} />
+                    ))}
+                </div>
+              </Status>
+            </section>
           </TabsContent>
           <TabsContent value="profile" className="mt-7">
             <div className="grid gap-5 md:grid-cols-2">
@@ -387,24 +524,44 @@ function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => v
                       <div className="space-y-5">
                         <div className="grid grid-cols-2 items-center gap-4">
                           <div className="min-w-0 space-y-5">
-                            <Profile data={profile.data} photoRevision={photoRevision} />
+                            <Profile
+                              data={profile.data}
+                              photoRevision={photoRevision}
+                            />
                             <div>
                               <label className="inline-block cursor-pointer rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:border-cyan-400">
-                                {photoBusy ? "Uploading..." : "Upload profile photo"}
-                                <input type="file" accept="image/jpeg,image/png" disabled={photoBusy} className="sr-only" onChange={event => {
-                                  const file = event.currentTarget.files?.[0]
-                                  event.currentTarget.value = ""
-                                  if (file) void uploadPhoto(file)
-                                }} />
+                                {photoBusy
+                                  ? "Uploading..."
+                                  : "Upload profile photo"}
+                                <input
+                                  type="file"
+                                  accept="image/jpeg,image/png"
+                                  disabled={photoBusy}
+                                  className="sr-only"
+                                  onChange={(event) => {
+                                    const file = event.currentTarget.files?.[0]
+                                    event.currentTarget.value = ""
+                                    if (file) void uploadPhoto(file)
+                                  }}
+                                />
                               </label>
-                              <p className="mt-2 text-xs text-slate-500">JPEG or PNG, up to 5 MB.</p>
+                              <p className="mt-2 text-xs text-slate-500">
+                                JPEG or PNG, up to 5 MB.
+                              </p>
                             </div>
                           </div>
                           <div className="flex items-center justify-center">
-                            <RankIcon rank={profile.data.rank} className="size-28" />
+                            <RankIcon
+                              rank={profile.data.rank}
+                              className="size-28"
+                            />
                           </div>
                         </div>
-                        {photoError && <p role="alert" className="text-sm text-rose-300">{photoError}</p>}
+                        {photoError && (
+                          <p role="alert" className="text-sm text-rose-300">
+                            {photoError}
+                          </p>
+                        )}
                         {profile.data.bio && (
                           <p className="text-sm leading-6 text-slate-400">
                             {profile.data.bio}
@@ -454,7 +611,10 @@ function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => v
                   {directory.data?.map((explorer) => (
                     <Card key={explorer.id} className={panel}>
                       <CardContent>
-                        <Profile data={explorer} photoRevision={photoRevision} />
+                        <Profile
+                          data={explorer}
+                          photoRevision={photoRevision}
+                        />
                       </CardContent>
                     </Card>
                   ))}
@@ -465,13 +625,18 @@ function App({ explorerId, onSignOut }: { explorerId: number; onSignOut: () => v
         </Tabs>
       </main>
       {rewardedMission && (
-        <MissionRewardDialog assignment={rewardedMission} onClose={() => setRewardedMission(null)} />
+        <MissionRewardDialog
+          assignment={rewardedMission}
+          onClose={() => setRewardedMission(null)}
+        />
       )}
       {selectedMission !== null && (
         <MissionDetailsDialog
           key={selectedMission}
           id={selectedMission}
-          activeAssignment={assignments.data?.find(assignment => assignment.mission.id === selectedMission)}
+          activeAssignment={assignments.data?.find(
+            (assignment) => assignment.mission.id === selectedMission,
+          )}
           completing={completingId !== null || resettingId !== null}
           onComplete={completeAssignment}
           onClose={() => setSelectedMission(null)}
@@ -499,7 +664,8 @@ function ProgressSection({
                 </span>
               </p>
               <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
-                Level {state.data.level} · {state.data.rank} <RankIcon rank={state.data.rank} />
+                Level {state.data.level} · {state.data.rank}{" "}
+                <RankIcon rank={state.data.rank} />
               </p>
             </div>
             <span className="text-sm text-cyan-300">

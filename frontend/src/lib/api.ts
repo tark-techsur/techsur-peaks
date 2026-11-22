@@ -13,6 +13,14 @@ export type Mission = {
   updatedAt: string
 }
 export type Label = { id: number; name: string }
+export type Journey = {
+  labelId: number
+  label: string
+  completedMissions: number
+  missionGoal: number
+  progressPercentage: number
+  mastery: "Unranked" | "Bronze" | "Silver" | "Gold" | "Platinum"
+}
 export type MissionFilters = {
   search?: string
   difficulty?: string
@@ -74,6 +82,7 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
 
 export const api = {
   me: (signal?: AbortSignal) => get<Explorer>("/me", signal),
+  journeys: (signal?: AbortSignal) => get<Journey[]>("/me/journeys", signal),
   uploadPhoto: async (file: File) => {
     const data = new FormData()
     data.append("file", file)
