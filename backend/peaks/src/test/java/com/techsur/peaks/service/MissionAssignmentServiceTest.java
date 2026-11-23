@@ -5,6 +5,7 @@ import com.techsur.peaks.entity.MissionAssignment;
 import com.techsur.peaks.entity.Explorer;
 import com.techsur.peaks.enums.MissionAssignmentStatus;
 import com.techsur.peaks.enums.MissionStatus;
+import com.techsur.peaks.enums.MissionType;
 import com.techsur.peaks.repository.MissionAssignmentRepository;
 import com.techsur.peaks.repository.MissionRepository;
 import com.techsur.peaks.repository.ExplorerRepository;
@@ -70,6 +71,15 @@ class MissionAssignmentServiceTest {
         assertNotNull(result.getAcceptedAt());
         assertEquals(100, explorer.getTotalMiles());
         assertEquals(20, explorer.getTicketsBalance());
+    }
+
+    @Test
+    void rejectsExpeditionUntilGroupWorkflowIsAvailable() {
+        publishedMission().setMissionType(MissionType.EXPEDITION);
+        explorer();
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+            () -> service.acceptMission(1L, 2L)).getStatusCode());
+        verify(assignments, never()).saveAndFlush(any());
     }
 
     @Test

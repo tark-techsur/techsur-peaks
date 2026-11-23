@@ -2,6 +2,7 @@ package com.techsur.peaks.dto;
 
 import com.techsur.peaks.enums.MissionDifficulty;
 import com.techsur.peaks.enums.MissionStatus;
+import com.techsur.peaks.enums.MissionType;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
 import java.time.OffsetDateTime;
@@ -24,6 +25,7 @@ public record MissionResponse(
     String title,
     String description,
     MissionDifficulty difficulty,
+    MissionType missionType,
     Integer milesReward,
     Integer ticketsReward,
     MissionStatus status,

@@ -5,6 +5,7 @@ export type Mission = {
   title: string
   description: string
   difficulty: string
+  missionType: "Solo" | "Expedition"
   milesReward: number
   ticketsReward: number
   status: string

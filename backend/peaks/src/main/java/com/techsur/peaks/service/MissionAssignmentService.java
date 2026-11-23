@@ -5,6 +5,7 @@ import com.techsur.peaks.entity.MissionAssignment;
 import com.techsur.peaks.entity.Explorer;
 import com.techsur.peaks.enums.MissionAssignmentStatus;
 import com.techsur.peaks.enums.MissionStatus;
+import com.techsur.peaks.enums.MissionType;
 import com.techsur.peaks.repository.MissionAssignmentRepository;
 import com.techsur.peaks.repository.MissionRepository;
 import com.techsur.peaks.repository.ExplorerRepository;
@@ -40,6 +41,9 @@ public class MissionAssignmentService {
 
         if (mission.getStatus() != MissionStatus.PUBLISHED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Mission is not published");
+        }
+        if (mission.getMissionType() == MissionType.EXPEDITION) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Expeditions are not available yet");
         }
         if (assignmentRepository.existsByMissionId(missionId)) {
             throw alreadyAssigned(missionId);

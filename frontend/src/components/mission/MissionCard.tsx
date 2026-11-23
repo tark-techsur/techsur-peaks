@@ -1,4 +1,4 @@
-import { ArrowRight, Mountain, Ticket, Footprints } from "lucide-react"
+import { ArrowRight, User, Users, Ticket, Footprints } from "lucide-react"
 import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -83,9 +83,9 @@ export function MissionCard({
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <div className="grid size-10 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300">
-            <Mountain className="size-5" />
+            {mission.missionType === "Expedition" ? <Users className="size-5" /> : <User className="size-5" />}
           </div>
-          <DifficultyBadge difficulty={mission.difficulty} />
+          <div className="flex items-center gap-2"><span className="text-xs text-slate-300">{mission.missionType === "Expedition" ? "Expedition" : "Solo"}</span><DifficultyBadge difficulty={mission.difficulty} /></div>
         </div>
         <CardTitle className="mt-3 text-base leading-snug">
           <button
@@ -126,10 +126,10 @@ export function MissionCard({
           <Button
             size="sm"
             className="bg-cyan-400 text-slate-950 hover:bg-cyan-300"
-            disabled={accepting || isAssigned}
+            disabled={accepting || isAssigned || mission.missionType === "Expedition"}
             onClick={acceptMission}
           >
-            {accepting
+            {mission.missionType === "Expedition" ? "Coming soon" : accepting
               ? "Accepting..."
               : isAssigned
                 ? "Accepted"

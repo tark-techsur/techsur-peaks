@@ -13,6 +13,7 @@ import java.util.Set;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.techsur.peaks.enums.MissionDifficulty;
 import com.techsur.peaks.enums.MissionStatus;
+import com.techsur.peaks.enums.MissionType;
 
 @Entity
 @Table(name = "missions")
@@ -45,6 +46,10 @@ public class Mission {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private MissionDifficulty difficulty;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mission_type", nullable = false, length = 30)
+    private MissionType missionType = MissionType.SOLO;
 
     @Column(name = "miles_reward", nullable = false)
     private Integer milesReward;

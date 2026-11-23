@@ -10,7 +10,7 @@ import {
 import { api } from "@/lib/api"
 import type { Mission, MissionAssignment } from "@/lib/api"
 import { DifficultyBadge, MissionLabels } from "./MissionCard"
-import { Footprints, Ticket } from "lucide-react"
+import { Footprints, Ticket, User, Users } from "lucide-react"
 
 export function MissionDetailsDialog({
   id,
@@ -87,6 +87,9 @@ export function MissionDetailsDialog({
             <div className="space-y-5 pt-2">
               <div className="flex gap-2">
                 <DifficultyBadge difficulty={mission.difficulty} />
+                <span className="flex items-center gap-1 text-xs text-slate-300">
+                  {mission.missionType === "Expedition" ? <><Users className="size-4" /> Expedition</> : <><User className="size-4" /> Solo</>}
+                </span>
               </div>
               <div>
                 <h3 className="text-xl font-semibold">{mission.title}</h3>
