@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#080f1f"/>
+      <stop offset="1" stop-color="#0b1b30"/>
+    </linearGradient>
+    <linearGradient id="mountain" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#19334c"/>
+      <stop offset="1" stop-color="#0a1628"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+  <path fill="#12263c" d="M0 635 190 450 285 530 458 339 618 500 739 380 900 546 1081 367 1238 508 1390 392 1600 574V900H0z"/>
+  <path fill="url(#mountain)" d="M0 764 274 560 394 637 746 260 1092 638 1210 541 1600 784V900H0z"/>
+  <path fill="#284259" opacity=".28" d="m746 260 89 97-43-21-30 13-19-26-29 20-30-2z"/>
+  <path fill="#081424" opacity=".55" d="m746 260 72 187 72 80 64 145 138-34z"/>
+  <path fill="#080f1f" opacity=".57" d="M0 803 236 696 420 778 635 638 871 788 1064 683 1272 774 1441 681 1600 752v148H0z"/>
+</svg>

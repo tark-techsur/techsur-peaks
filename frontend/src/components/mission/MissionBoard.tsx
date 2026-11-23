@@ -1,5 +1,4 @@
 ﻿import { useEffect, useState } from "react"
-import { Compass } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api"
 import type { Label, Mission } from "@/lib/api"
@@ -20,6 +19,7 @@ export function MissionBoard({
   const [debouncedSearch, setDebouncedSearch] = useState("")
   const [difficulty, setDifficulty] = useState("")
   const [selectedLabels, setSelectedLabels] = useState<string[]>([])
+  const [selectedTypes, setSelectedTypes] = useState<Mission["missionType"][]>([])
   const [missions, setMissions] = useState<Mission[]>([])
   const [labels, setLabels] = useState<Label[]>([])
   const [loading, setLoading] = useState(true)
@@ -75,12 +75,16 @@ export function MissionBoard({
     return () => controller.abort()
   }, [labelsAttempt])
 
-  const hasFilters = Boolean(search || difficulty || selectedLabels.length)
+  const visibleMissions = selectedTypes.length
+    ? missions.filter((mission) => selectedTypes.includes(mission.missionType))
+    : missions
+  const hasFilters = Boolean(search || difficulty || selectedLabels.length || selectedTypes.length)
   const clear = () => {
     setSearch("")
     setDebouncedSearch("")
     setDifficulty("")
     setSelectedLabels([])
+    setSelectedTypes([])
   }
   return (
     <section aria-labelledby="board-heading">
@@ -93,7 +97,6 @@ export function MissionBoard({
             Mission Board
           </h2>
         </div>
-        <Compass className="size-5 text-slate-600" />
       </div>
       <div className="mb-6 space-y-5 rounded-xl border border-slate-800 bg-slate-900/50 p-4 sm:p-5">
         <MissionFilters
@@ -104,6 +107,28 @@ export function MissionBoard({
           onClear={clear}
           hasFilters={hasFilters}
         />
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-xs font-medium text-slate-300">
+            Filter by mission type
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {(["Solo", "Expedition"] as const).map((type) => (
+              <button
+                type="button"
+                key={type}
+                aria-pressed={selectedTypes.includes(type)}
+                onClick={() => setSelectedTypes((current) =>
+                  current.includes(type)
+                    ? current.filter((item) => item !== type)
+                    : [...current, type],
+                )}
+                className={`rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400 ${selectedTypes.includes(type) ? "border-cyan-400 bg-cyan-400/15 text-cyan-200" : "border-slate-700 text-slate-400 hover:border-slate-500 hover:text-slate-100"}`}
+              >
+                {type}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <LabelFilter
           labels={labels}
           selected={selectedLabels}
@@ -148,7 +173,7 @@ export function MissionBoard({
             Try again
           </Button>
         </div>
-      ) : missions.length === 0 ? (
+      ) : visibleMissions.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-700 p-8 text-center">
           <p className="font-medium text-slate-200">
             {hasFilters
@@ -168,7 +193,7 @@ export function MissionBoard({
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {missions.map((mission) => (
+          {visibleMissions.map((mission) => (
             <MissionCard
               key={mission.id}
               mission={mission}

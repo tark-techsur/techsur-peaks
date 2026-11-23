@@ -257,7 +257,7 @@ function App({
   }
 
   return (
-    <div className="dark min-h-screen bg-[#080f1f] text-slate-100">
+    <div className="dark mountain-page min-h-screen text-slate-100">
       <header className="border-b border-slate-800/80 bg-[#0b1426]">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
           <div className="flex items-center gap-3">
@@ -334,7 +334,7 @@ function App({
                   ) ?? []),
                 ]}
               />
-              <aside className="space-y-5">
+              <aside className="space-y-5 lg:pt-[68px]">
                 <Card className={panel}>
                   <CardHeader>
                     <CardTitle className="text-base">Your profile</CardTitle>
