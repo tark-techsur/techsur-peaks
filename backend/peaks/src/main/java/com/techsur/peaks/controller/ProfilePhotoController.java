@@ -14,6 +14,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api")
 @RequiredArgsConstructor
 public class ProfilePhotoController {
+    
     private final CurrentExplorer current;
     private final ProfilePhotoService photos;
 

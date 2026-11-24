@@ -13,6 +13,7 @@ import java.util.List;
 @RequestMapping("/api/me/journeys")
 @RequiredArgsConstructor
 public class JourneyController {
+    
     private final CurrentExplorer current;
     private final JourneyService journeys;
 

@@ -16,6 +16,7 @@ import java.util.Locale;
 @RequestMapping("/api")
 @RequiredArgsConstructor
 public class MissionAssignmentController {
+    
     private final MissionAssignmentResponseService assignmentService;
     private final CurrentExplorer current;
 

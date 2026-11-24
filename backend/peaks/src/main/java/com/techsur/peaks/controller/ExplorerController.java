@@ -30,9 +30,7 @@ public class ExplorerController {
     }
 
     @GetMapping("/{id}")
-    public ExplorerResponse getExplorerById(
-            @PathVariable Long id) {
-
+    public ExplorerResponse getExplorerById (@PathVariable Long id) {
         return explorerService.getExplorerById(id);
     }
 
@@ -40,7 +38,6 @@ public class ExplorerController {
     public ExplorerResponse updateExplorer(
             @PathVariable Long id,
             @Valid @RequestBody ExplorerInfoUpdateRequest request) {
-
         current.requireOwner(id);
         return explorerService.updateExplorer(id, request);
     }
@@ -49,7 +46,6 @@ public class ExplorerController {
     public ExplorerResponse updateExplorerLabels(
             @PathVariable Long id,
             @Valid @RequestBody ExplorerLabelsRequest request) {
-
         current.requireOwner(id);
         return explorerService.updateExplorerLabels(
             id,
@@ -58,9 +54,7 @@ public class ExplorerController {
     }
 
     @GetMapping("/{id}/progress")
-    public ExplorerProgressResponse getExplorerProgress(
-            @PathVariable Long id) {
-
+    public ExplorerProgressResponse getExplorerProgress(@PathVariable Long id) {
         current.requireOwner(id);
         return explorerProgressService.getExplorerProgress(id);
     }

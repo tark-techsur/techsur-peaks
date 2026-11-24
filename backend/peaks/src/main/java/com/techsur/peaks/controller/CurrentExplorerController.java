@@ -12,12 +12,15 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/me")
 @RequiredArgsConstructor
 public class CurrentExplorerController {
+
     private final CurrentExplorer current;
     private final ExplorerService service;
+    
     @GetMapping
     public ExplorerResponse me() {
         return service.getExplorerById(current.get().getId());
     }
+
     @PostMapping
     public ExplorerResponse create(@Valid @RequestBody ExplorerOnboardingRequest request) {
         return service.createForAuthUser(current.subject(), request);
