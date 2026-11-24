@@ -14,6 +14,16 @@ export type Mission = {
   updatedAt: string
 }
 export type Label = { id: number; name: string }
+export type Expedition = {
+  missionId: number
+  title: string
+  milesReward: number
+  ticketsReward: number
+  assignmentId: number | null
+  status: "ACTIVE" | "APPROVED" | null
+  participants: { explorerId: number; name: string; confirmed: boolean; comment: string | null }[]
+}
+export type ExpeditionBoard = { eligible: boolean; expeditions: Expedition[] }
 export type Journey = {
   labelId: number
   label: string
@@ -59,7 +69,7 @@ export type MissionAssignment = {
   approvedAt: string | null
   mission: Pick<
     Mission,
-    "id" | "title" | "difficulty" | "milesReward" | "ticketsReward"
+    "id" | "title" | "difficulty" | "missionType" | "milesReward" | "ticketsReward"
   >
 }
 
@@ -83,6 +93,15 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
 
 export const api = {
   me: (signal?: AbortSignal) => get<Explorer>("/me", signal),
+  expeditions: (signal?: AbortSignal) => get<ExpeditionBoard>("/expeditions", signal),
+  expeditionAction: async (missionId: number, action: "join" | "leave" | "confirm" | "complete", comment?: string) => {
+    const response = await fetch(`/api/expeditions/${missionId}/${action}`, {
+      method: "POST",
+      headers: { ...await authHeaders(), ...(action === "confirm" ? { "Content-Type": "application/json" } : {}) },
+      body: action === "confirm" ? JSON.stringify({ comment }) : undefined,
+    })
+    if (!response.ok) throw new Error(response.status === 403 ? "Complete at least 1 Solo Mission before joining an Expedition." : response.status === 409 ? "This Expedition has changed. Please refresh and try again." : "Could not update this Expedition. Please try again.")
+  },
   journeys: (signal?: AbortSignal) => get<Journey[]>("/me/journeys", signal),
   uploadPhoto: async (file: File) => {
     const data = new FormData()

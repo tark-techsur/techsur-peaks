@@ -117,7 +117,7 @@ export function MissionDetailsDialog({
                     Updated {new Date(mission.updatedAt).toLocaleDateString()}
                   </p>
                 </div>
-                <Button
+                {mission.missionType === "Expedition" ? <p className="text-xs text-slate-400">Manage your Expedition from Active Expeditions.</p> : <Button
                   size="sm"
                   disabled={!activeAssignment || completing}
                   onClick={async () => {
@@ -129,7 +129,7 @@ export function MissionDetailsDialog({
                   }}
                 >
                   {completing ? "Completing..." : "Complete"}
-                </Button>
+                </Button>}
               </div>
               {completionError && (
                 <p role="alert" className="text-sm text-rose-300">

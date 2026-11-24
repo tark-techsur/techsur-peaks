@@ -9,8 +9,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import type { Mission } from "@/lib/api"
+import type { Expedition, Mission } from "@/lib/api"
 import { api } from "@/lib/api"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
 const difficultyColors: Record<string, string> = {
   Beginner: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
@@ -52,14 +53,27 @@ export function MissionCard({
   onOpen,
   onAccepted,
   isAssigned,
+  expedition,
+  expeditionEligible,
+  expeditionLoaded,
+  explorerId,
+  onExpeditionChanged,
 }: {
   mission: Mission
   onOpen: (id: number) => void
   onAccepted: (id: number) => void
   isAssigned: boolean
+  expedition?: Expedition
+  expeditionEligible: boolean
+  expeditionLoaded: boolean
+  explorerId: number
+  onExpeditionChanged: () => void
 }) {
   const [accepting, setAccepting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [confirmJoin, setConfirmJoin] = useState(false)
+  const joined = expedition?.participants.some((p) => p.explorerId === explorerId) ?? false
+  const closed = expedition?.status === "APPROVED" || (expedition?.participants.length ?? 0) >= 4 || (expedition?.participants.some((p) => p.confirmed) ?? false)
 
   async function acceptMission() {
     setAccepting(true)
@@ -76,6 +90,20 @@ export function MissionCard({
     } finally {
       setAccepting(false)
     }
+  }
+
+  async function joinExpedition() {
+    setAccepting(true)
+    setError(null)
+    try {
+      await api.expeditionAction(mission.id, "join")
+      setConfirmJoin(false)
+      onExpeditionChanged()
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not join Expedition.")
+      setConfirmJoin(false)
+      onExpeditionChanged()
+    } finally { setAccepting(false) }
   }
 
   return (
@@ -126,22 +154,30 @@ export function MissionCard({
           <Button
             size="sm"
             className="bg-cyan-400 text-slate-950 hover:bg-cyan-300"
-            disabled={accepting || isAssigned || mission.missionType === "Expedition"}
-            onClick={acceptMission}
+            disabled={accepting || (mission.missionType === "Expedition" ? !expeditionLoaded || !expeditionEligible || joined || closed : isAssigned)}
+            onClick={() => mission.missionType === "Expedition" ? setConfirmJoin(true) : void acceptMission()}
           >
-            {mission.missionType === "Expedition" ? "Coming soon" : accepting
+            {mission.missionType === "Expedition" ? joined ? "Joined" : closed ? "Unavailable" : "Join Expedition" : accepting
               ? "Accepting..."
               : isAssigned
                 ? "Accepted"
                 : "Accept Mission"}
           </Button>
         </div>
+        {mission.missionType === "Expedition" && expeditionLoaded && !expeditionEligible && <p className="text-xs text-slate-400">To join an Expedition, complete at least 1 Solo Mission</p>}
+        {mission.missionType === "Expedition" && expedition && <p className="text-xs text-slate-400">{expedition.participants.length} / 4 Explorers · Rewards per Explorer</p>}
         {error && (
           <p role="alert" className="text-sm text-rose-300">
             {error}
           </p>
         )}
       </CardContent>
+      <Dialog open={confirmJoin} onOpenChange={setConfirmJoin}>
+        <DialogContent className="dark border-slate-700 bg-slate-900 text-slate-100">
+          <DialogHeader><DialogTitle>Join this Expedition?</DialogTitle><DialogDescription>You’ll work with other Explorers and receive the listed reward when the team completes it.</DialogDescription></DialogHeader>
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setConfirmJoin(false)}>Cancel</Button><Button disabled={accepting} onClick={joinExpedition}>{accepting ? "Joining..." : "Join Expedition"}</Button></div>
+        </DialogContent>
+      </Dialog>
     </Card>
   )
 }

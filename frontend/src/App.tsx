@@ -25,6 +25,7 @@ import { MissionDetailsDialog } from "@/components/mission/MissionDetailsDialog"
 import { MissionRewardDialog } from "@/components/mission/MissionRewardDialog"
 import { RankIcon } from "@/components/RankIcon"
 import { JourneyCard } from "@/components/journey/JourneyCard"
+import { Expeditions } from "@/components/mission/Expeditions"
 
 type State<T> = { data: T | null; error: string | null; loading: boolean }
 function useRemote<T>(load: (signal: AbortSignal) => Promise<T>) {
@@ -184,6 +185,7 @@ function App({
   const assignments = useRemote(loadAssignments)
   const completed = useRemote(loadCompleted)
   const journeys = useRemote(api.journeys)
+  const expeditions = useRemote(api.expeditions)
   const [boardRevision, setBoardRevision] = useState(0)
   const [completingId, setCompletingId] = useState<number | null>(null)
   const [selectedMission, setSelectedMission] = useState<number | null>(null)
@@ -226,6 +228,7 @@ function App({
       progress.retry()
       directory.retry()
       journeys.retry()
+      expeditions.retry()
       setBoardRevision((value) => value + 1)
       return null
     } catch (error) {
@@ -323,6 +326,17 @@ function App({
               <MissionBoard
                 key={boardRevision}
                 onOpenMission={setSelectedMission}
+                expeditionBoard={expeditions.data}
+                explorerId={explorerId}
+                onExpeditionChanged={() => {
+                  expeditions.retry()
+                  assignments.retry()
+                  completed.retry()
+                  profile.retry()
+                  progress.retry()
+                  journeys.retry()
+                  directory.retry()
+                }}
                 onMissionAccepted={(id) => {
                   setAcceptedIds((ids) => [...ids, id])
                   assignments.retry()
@@ -370,13 +384,13 @@ function App({
                     <Status
                       {...assignments}
                       empty={
-                        assignments.data?.length === 0
+                        assignments.data?.filter((item) => item.mission.missionType === "Solo").length === 0
                           ? "No active missions yet."
                           : undefined
                       }
                     >
                       <div className="space-y-4">
-                        {assignments.data?.map(
+                        {assignments.data?.filter((item) => item.mission.missionType === "Solo").map(
                           (assignment: MissionAssignment) => (
                             <div
                               key={assignment.id}
@@ -426,6 +440,18 @@ function App({
                     </Status>
                   </CardContent>
                 </Card>
+                <Status {...expeditions}>
+                  {expeditions.data && <Expeditions board={expeditions.data} explorerId={explorerId} onChange={() => {
+                    expeditions.retry()
+                    assignments.retry()
+                    completed.retry()
+                    profile.retry()
+                    progress.retry()
+                    journeys.retry()
+                    directory.retry()
+                    setBoardRevision((value) => value + 1)
+                  }} />}
+                </Status>
                 <Card className={panel}>
                   <CardHeader>
                     <CardTitle className="text-base">
@@ -437,13 +463,13 @@ function App({
                     <Status
                       {...completed}
                       empty={
-                        completed.data?.length === 0
+                        completed.data?.filter((item) => item.mission.missionType === "Solo").length === 0 && !expeditions.data?.expeditions.some((item) => item.status === "APPROVED" && item.participants.some((p) => p.explorerId === explorerId))
                           ? "No completed missions yet."
                           : undefined
                       }
                     >
                       <div className="space-y-3">
-                        {completed.data?.map((assignment) => (
+                        {completed.data?.filter((item) => item.mission.missionType === "Solo").map((assignment) => (
                           <div
                             key={assignment.id}
                             className="border-b border-slate-800 pb-3 last:border-0"
@@ -477,6 +503,7 @@ function App({
                             </p>
                           </div>
                         ))}
+                        {expeditions.data?.expeditions.filter((item) => item.status === "APPROVED" && item.participants.some((p) => p.explorerId === explorerId)).map((item) => <div key={`expedition-${item.missionId}`} className="flex items-center gap-2 text-sm"><CircleCheck className="size-4 text-emerald-400" />{item.title}</div>)}
                       </div>
                     </Status>
                   </CardContent>
@@ -635,7 +662,7 @@ function App({
           key={selectedMission}
           id={selectedMission}
           activeAssignment={assignments.data?.find(
-            (assignment) => assignment.mission.id === selectedMission,
+            (assignment) => assignment.mission.id === selectedMission && assignment.mission.missionType === "Solo",
           )}
           completing={completingId !== null || resettingId !== null}
           onComplete={completeAssignment}

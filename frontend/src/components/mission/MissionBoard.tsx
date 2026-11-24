@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api"
-import type { Label, Mission } from "@/lib/api"
+import type { ExpeditionBoard, Label, Mission } from "@/lib/api"
 import { LabelFilter } from "./LabelFilter"
 import { MissionCard } from "./MissionCard"
 import { MissionFilters } from "./MissionFilters"
@@ -10,10 +10,16 @@ export function MissionBoard({
   onOpenMission,
   onMissionAccepted,
   assignedMissionIds,
+  expeditionBoard,
+  explorerId,
+  onExpeditionChanged,
 }: {
   onOpenMission: (id: number) => void
   onMissionAccepted: (id: number) => void
   assignedMissionIds: number[]
+  expeditionBoard: ExpeditionBoard | null
+  explorerId: number
+  onExpeditionChanged: () => void
 }) {
   const [search, setSearch] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
@@ -200,6 +206,11 @@ export function MissionBoard({
               onOpen={onOpenMission}
               onAccepted={onMissionAccepted}
               isAssigned={assignedMissionIds.includes(mission.id)}
+              expedition={expeditionBoard?.expeditions.find((item) => item.missionId === mission.id)}
+              expeditionEligible={expeditionBoard?.eligible ?? false}
+              expeditionLoaded={expeditionBoard !== null}
+              explorerId={explorerId}
+              onExpeditionChanged={onExpeditionChanged}
             />
           ))}
         </div>
