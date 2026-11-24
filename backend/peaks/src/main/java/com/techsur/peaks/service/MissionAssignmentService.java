@@ -69,10 +69,13 @@ public class MissionAssignmentService {
     public MissionAssignment completeAssignment(Long assignmentId, Long explorerId) {
         MissionAssignment assignment = assignmentRepository.findOwnedForUpdate(assignmentId, explorerId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assignment not found"));
-        if (assignment.getStatus() == MissionAssignmentStatus.APPROVED) return assignment;
-        if (assignment.getStatus() != MissionAssignmentStatus.ACTIVE) {
+        if (assignment.getStatus() != MissionAssignmentStatus.ACTIVE && assignment.getStatus() != MissionAssignmentStatus.APPROVED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only active assignments can be completed");
         }
+        if (assignment.getMission().getMissionType() == MissionType.EXPEDITION) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Use the Expedition completion workflow");
+        }
+        if (assignment.getStatus() == MissionAssignmentStatus.APPROVED) return assignment;
         Explorer explorer = explorerRepository.findByIdForUpdate(explorerId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Explorer not found"));
         Mission mission = assignment.getMission();
@@ -94,6 +97,9 @@ public class MissionAssignmentService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assignment not found"));
         if (!assignment.getExplorer().getId().equals(explorerId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Assignment not found");
+        }
+        if (assignment.getMission().getMissionType() == MissionType.EXPEDITION) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Use the Expedition leave workflow");
         }
         missionRepository.findByIdForUpdate(assignment.getMission().getId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Mission not found"));

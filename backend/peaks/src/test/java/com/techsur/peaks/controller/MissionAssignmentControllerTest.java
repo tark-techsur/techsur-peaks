@@ -38,7 +38,7 @@ class MissionAssignmentControllerTest {
         mvc = MockMvcBuilders.standaloneSetup(new MissionAssignmentController(service, current)).build();
         response = new MissionAssignmentResponse(3L, 2L, MissionAssignmentStatus.ACTIVE,
             OffsetDateTime.parse("2026-01-01T12:00:00Z"), null,
-            new MissionSummaryResponse(1L, "Build an API", MissionDifficulty.BEGINNER, 50, 10));
+            new MissionSummaryResponse(1L, "Build an API", MissionDifficulty.BEGINNER, com.techsur.peaks.enums.MissionType.SOLO, 50, 10));
     }
 
     @Test

@@ -41,7 +41,7 @@ public class MissionAssignmentResponseService {
         Mission mission = assignment.getMission();
         return new MissionAssignmentResponse(
             assignment.getId(), assignment.getExplorer().getId(), assignment.getStatus(), assignment.getAcceptedAt(), assignment.getApprovedAt(),
-            new MissionSummaryResponse(mission.getId(), mission.getTitle(), mission.getDifficulty(),
+            new MissionSummaryResponse(mission.getId(), mission.getTitle(), mission.getDifficulty(), mission.getMissionType(),
                 mission.getMilesReward(), mission.getTicketsReward())
         );
     }

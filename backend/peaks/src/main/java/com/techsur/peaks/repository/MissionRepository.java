@@ -12,6 +12,7 @@ import java.util.Optional;
 
 import com.techsur.peaks.entity.Mission;
 import com.techsur.peaks.enums.MissionStatus;
+import com.techsur.peaks.enums.MissionType;
 
 // Spring Data JPA dynamically build SQL queries from multiple filtering 
 // conditions without creating a repository method for every combination.
@@ -20,6 +21,8 @@ public interface MissionRepository extends
         JpaSpecificationExecutor<Mission> {
 
     List<Mission> findByStatus(MissionStatus status);
+
+    List<Mission> findByStatusAndMissionTypeOrderByIdAsc(MissionStatus status, MissionType missionType);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from Mission m where m.id = :id")

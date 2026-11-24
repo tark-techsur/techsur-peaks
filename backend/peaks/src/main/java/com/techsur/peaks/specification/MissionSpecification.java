@@ -6,6 +6,7 @@ import com.techsur.peaks.enums.MissionAssignmentStatus;
 import com.techsur.peaks.entity.Label;
 import com.techsur.peaks.enums.MissionDifficulty;
 import com.techsur.peaks.enums.MissionStatus;
+import com.techsur.peaks.enums.MissionType;
 
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
@@ -33,7 +34,15 @@ public class MissionSpecification {
                 cb.or(
                     cb.notEqual(assignment.get("explorer").get("id"), explorerId),
                     cb.notEqual(assignment.get("status"), MissionAssignmentStatus.ACTIVE)));
-            return cb.not(cb.exists(unavailable));
+            Subquery<Long> completedExpedition = query.subquery(Long.class);
+            var expeditionAssignment = completedExpedition.from(MissionAssignment.class);
+            completedExpedition.select(expeditionAssignment.get("id")).where(
+                cb.equal(expeditionAssignment.get("mission").get("id"), root.get("id")),
+                cb.notEqual(expeditionAssignment.get("status"), MissionAssignmentStatus.ACTIVE));
+            return cb.or(
+                cb.and(cb.equal(root.get("missionType"), MissionType.EXPEDITION), cb.not(cb.exists(completedExpedition))),
+                cb.and(cb.equal(root.get("missionType"), MissionType.SOLO), cb.not(cb.exists(unavailable)))
+            );
         };
     }
 
