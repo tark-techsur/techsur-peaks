@@ -26,6 +26,8 @@ import { MissionRewardDialog } from "@/components/mission/MissionRewardDialog"
 import { RankIcon } from "@/components/RankIcon"
 import { JourneyCard } from "@/components/journey/JourneyCard"
 import { Expeditions } from "@/components/mission/Expeditions"
+import { OngoingExpeditions } from "@/components/mission/OngoingExpeditions"
+import { ActiveExpeditions } from "@/components/mission/ActiveExpeditions"
 
 type State<T> = { data: T | null; error: string | null; loading: boolean }
 function useRemote<T>(load: (signal: AbortSignal) => Promise<T>) {
@@ -37,17 +39,19 @@ function useRemote<T>(load: (signal: AbortSignal) => Promise<T>) {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    setState({ data: null, error: null, loading: true })
+    setState((previous) => ({ ...previous, error: null, loading: previous.data === null }))
     load(controller.signal)
-      .then((data) => setState({ data, error: null, loading: false }))
+      .then((data) => {
+        if (!controller.signal.aborted) setState({ data, error: null, loading: false })
+      })
       .catch((error) => {
         if (!controller.signal.aborted)
-          setState({
-            data: null,
+          setState((previous) => ({
+            data: previous.data,
             error:
               error instanceof Error ? error.message : "Something went wrong.",
             loading: false,
-          })
+          }))
       })
     return () => controller.abort()
   }, [load, attempt])
@@ -60,12 +64,14 @@ function Status({
   retry,
   empty,
   children,
+  data,
 }: {
   loading: boolean
   error: string | null
   retry: () => void
   empty?: string
   children: React.ReactNode
+  data?: unknown
 }) {
   if (loading)
     return (
@@ -73,7 +79,7 @@ function Status({
         Loading€¦
       </p>
     )
-  if (error)
+  if (error && data == null)
     return (
       <div role="alert" className="space-y-3 py-5 text-sm text-rose-300">
         <p>{error}</p>
@@ -83,7 +89,7 @@ function Status({
       </div>
     )
   if (empty) return <p className="py-6 text-sm text-slate-400">{empty}</p>
-  return <>{children}</>
+  return <>{error && <p role="alert" className="mb-2 text-sm text-rose-300">Could not refresh. {error} <button className="underline" onClick={retry}>Try again</button></p>}{children}</>
 }
 
 const panel = "border-slate-800 bg-slate-900/70 text-slate-100 shadow-none"
@@ -197,6 +203,7 @@ function App({
   const [photoRevision, setPhotoRevision] = useState(0)
   const [photoBusy, setPhotoBusy] = useState(false)
   const [photoError, setPhotoError] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState("peaks")
 
   async function uploadPhoto(file: File) {
     setPhotoBusy(true)
@@ -262,7 +269,7 @@ function App({
   return (
     <div className="dark mountain-page min-h-screen text-slate-100">
       <header className="border-b border-slate-800/80 bg-[#0b1426]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-4 px-5 py-5 sm:px-8">
           <div className="flex items-center gap-3">
             <img
               src="/techsur-peaks-logo.png"
@@ -278,20 +285,32 @@ function App({
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span className="hidden size-2 rounded-full bg-emerald-400 sm:block" />{" "}
-            <span className="hidden sm:inline">Your learning journey</span>
+          <nav aria-label="Explorer navigation" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400 sm:gap-x-5">
             <button
-              className="ml-4 text-cyan-300 hover:underline"
-              onClick={onSignOut}
+              className={activeTab === "profile" ? "text-cyan-300" : "hover:text-slate-100"}
+              aria-current={activeTab === "profile" ? "page" : undefined}
+              onClick={() => setActiveTab("profile")}
             >
-              Sign out
+              Explorer Profile
             </button>
-          </div>
+            <button
+              className={activeTab === "directory" ? "text-cyan-300" : "hover:text-slate-100"}
+              aria-current={activeTab === "directory" ? "page" : undefined}
+              onClick={() => setActiveTab("directory")}
+            >
+              Explorers
+            </button>
+          </nav>
+          <button
+            className="ml-auto text-xs text-slate-400 hover:text-slate-100 hover:underline"
+            onClick={onSignOut}
+          >
+            Sign out
+          </button>
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-5 py-9 sm:px-8 sm:py-12">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">
               Explore · Build · Ascend
@@ -304,21 +323,26 @@ function App({
               summit.
             </p>
           </div>
+          <Status {...expeditions}>
+            {expeditions.data && <OngoingExpeditions board={expeditions.data} explorerId={explorerId} onOpenMission={setSelectedMission} onChange={() => {
+              expeditions.retry()
+              assignments.retry()
+            }} />}
+          </Status>
         </div>
-        <Tabs defaultValue="peaks">
-          <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto bg-slate-900 p-1 sm:w-fit">
-            <TabsTrigger className="px-4 py-2" value="peaks">
+        <Tabs value={activeTab} onValueChange={(value) => { if (value) setActiveTab(value) }}>
+          <TabsList className="h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
+            <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-900 p-1">
+            <TabsTrigger className="flex-none px-4 py-2" value="peaks">
               Mission Board
             </TabsTrigger>
-            <TabsTrigger className="px-4 py-2" value="journeys">
+            <TabsTrigger className="flex-none px-4 py-2" value="journeys">
               Your Journeys
             </TabsTrigger>
-            <span aria-hidden="true" className="mx-2 h-6 w-px shrink-0 bg-slate-700" />
-            <TabsTrigger className="px-4 py-2" value="profile">
-              Explorer Profile
-            </TabsTrigger>
-            <TabsTrigger className="px-4 py-2" value="directory">
-              Explorers
+            </div>
+            <span className="hidden flex-1 sm:block" />
+            <TabsTrigger className="h-auto flex-none rounded-lg bg-slate-900 px-4 py-2" value="expeditions">
+              Your Expeditions
             </TabsTrigger>
           </TabsList>
           <TabsContent value="peaks" className="mt-7">
@@ -441,15 +465,9 @@ function App({
                   </CardContent>
                 </Card>
                 <Status {...expeditions}>
-                  {expeditions.data && <Expeditions board={expeditions.data} explorerId={explorerId} onChange={() => {
+                  {expeditions.data && <ActiveExpeditions board={expeditions.data} explorerId={explorerId} onView={() => setActiveTab("expeditions")} onChange={() => {
                     expeditions.retry()
                     assignments.retry()
-                    completed.retry()
-                    profile.retry()
-                    progress.retry()
-                    journeys.retry()
-                    directory.retry()
-                    setBoardRevision((value) => value + 1)
                   }} />}
                 </Status>
                 <Card className={panel}>
@@ -510,6 +528,22 @@ function App({
                 </Card>
               </aside>
             </div>
+          </TabsContent>
+          <TabsContent value="expeditions" className="mt-7">
+            <Status {...expeditions}>
+              {expeditions.data && <Expeditions board={expeditions.data} explorerId={explorerId} onChange={(action) => {
+                expeditions.retry()
+                assignments.retry()
+                if (action === "complete") {
+                  completed.retry()
+                  profile.retry()
+                  progress.retry()
+                  journeys.retry()
+                  directory.retry()
+                  setBoardRevision((value) => value + 1)
+                }
+              }} />}
+            </Status>
           </TabsContent>
           <TabsContent value="journeys" className="mt-7">
             <section aria-labelledby="journeys-heading">
@@ -661,6 +695,7 @@ function App({
         <MissionDetailsDialog
           key={selectedMission}
           id={selectedMission}
+          expedition={expeditions.data?.expeditions.find((item) => item.missionId === selectedMission)}
           activeAssignment={assignments.data?.find(
             (assignment) => assignment.mission.id === selectedMission && assignment.mission.missionType === "Solo",
           )}

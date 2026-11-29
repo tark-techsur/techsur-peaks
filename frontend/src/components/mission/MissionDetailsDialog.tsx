@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { api } from "@/lib/api"
-import type { Mission, MissionAssignment } from "@/lib/api"
+import type { Expedition, Mission, MissionAssignment } from "@/lib/api"
 import { DifficultyBadge, MissionLabels } from "./MissionCard"
 import { Footprints, Ticket, User, Users } from "lucide-react"
 
@@ -16,12 +16,14 @@ export function MissionDetailsDialog({
   id,
   onClose,
   activeAssignment,
+  expedition,
   completing,
   onComplete,
 }: {
   id: number
   onClose: () => void
   activeAssignment?: MissionAssignment
+  expedition?: Expedition
   completing: boolean
   onComplete: (assignment: MissionAssignment) => Promise<string | null>
 }) {
@@ -108,6 +110,16 @@ export function MissionDetailsDialog({
                 </span>
               </div>
               <MissionLabels labels={mission.labels} />
+              {mission.missionType === "Expedition" && expedition && (
+                <div>
+                  <h4 className="text-sm font-medium text-slate-200">Explorers ({expedition.participants.length} / 4)</h4>
+                  {expedition.participants.length === 0 ? <p className="mt-2 text-sm text-slate-400">No Explorers have joined yet.</p> : (
+                    <ul className="mt-2 space-y-1 text-sm text-slate-400">
+                      {expedition.participants.map((participant) => <li key={participant.explorerId}>{participant.name}</li>)}
+                    </ul>
+                  )}
+                </div>
+              )}
               <div className="flex items-center justify-between gap-4 border-t border-slate-800 pt-3">
                 <div className="text-xs text-slate-500">
                   <p>

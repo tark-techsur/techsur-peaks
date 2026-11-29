@@ -165,7 +165,7 @@ export function MissionCard({
           </Button>
         </div>
         {mission.missionType === "Expedition" && expeditionLoaded && !expeditionEligible && <p className="text-xs text-slate-400">To join an Expedition, complete at least 1 Solo Mission</p>}
-        {mission.missionType === "Expedition" && expedition && <p className="text-xs text-slate-400">{expedition.participants.length} / 4 Explorers · Rewards per Explorer</p>}
+        {mission.missionType === "Expedition" && expedition && <p className="text-xs text-slate-400">{expedition.participants.length} / 4 Explorers</p>}
         {error && (
           <p role="alert" className="text-sm text-rose-300">
             {error}
