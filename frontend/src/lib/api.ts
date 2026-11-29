@@ -14,6 +14,10 @@ export type Mission = {
   updatedAt: string
 }
 export type Label = { id: number; name: string }
+export type MarketplaceItem = { id: number; name: string; description: string; ticketPrice: number; imageUrl: string | null; owned: boolean }
+export type MarketplacePurchase = { id: number; itemId: number; itemName: string; description: string; imageUrl: string | null; ticketsPaid: number; purchasedAt: string }
+export type Marketplace = { ticketsBalance: number; items: MarketplaceItem[]; purchases: MarketplacePurchase[] }
+export type MarketplacePurchaseResult = { purchase: MarketplacePurchase; ticketsBalance: number }
 export type Expedition = {
   missionId: number
   title: string
@@ -93,6 +97,20 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
 
 export const api = {
   me: (signal?: AbortSignal) => get<Explorer>("/me", signal),
+  marketplace: (signal?: AbortSignal) => get<Marketplace>("/marketplace", signal),
+  purchaseItem: async (itemId: number, expectedPrice: number) => {
+    const response = await fetch(`/api/marketplace/items/${itemId}/purchase`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...await authHeaders() },
+      body: JSON.stringify({ expectedPrice }),
+    })
+    if (!response.ok) {
+      if (response.status === 409) throw new Error("Your balance or the item price has changed. Please refresh the Marketplace and try again.")
+      if (response.status === 404) throw new Error("This item is no longer available.")
+      throw new Error("Could not complete your purchase. Please try again.")
+    }
+    return response.json() as Promise<MarketplacePurchaseResult>
+  },
   expeditions: (signal?: AbortSignal) => get<ExpeditionBoard>("/expeditions", signal),
   expeditionAction: async (missionId: number, action: "join" | "leave" | "confirm" | "complete", comment?: string) => {
     const response = await fetch(`/api/expeditions/${missionId}/${action}`, {

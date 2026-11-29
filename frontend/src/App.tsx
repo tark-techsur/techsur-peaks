@@ -28,6 +28,8 @@ import { JourneyCard } from "@/components/journey/JourneyCard"
 import { Expeditions } from "@/components/mission/Expeditions"
 import { OngoingExpeditions } from "@/components/mission/OngoingExpeditions"
 import { ActiveExpeditions } from "@/components/mission/ActiveExpeditions"
+import { MarketplacePage } from "@/components/marketplace/MarketplacePage"
+import { MyItems } from "@/components/marketplace/MyItems"
 
 type State<T> = { data: T | null; error: string | null; loading: boolean }
 function useRemote<T>(load: (signal: AbortSignal) => Promise<T>) {
@@ -204,6 +206,7 @@ function App({
   const [photoBusy, setPhotoBusy] = useState(false)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState("peaks")
+  const [itemsRevision, setItemsRevision] = useState(0)
 
   async function uploadPhoto(file: File) {
     setPhotoBusy(true)
@@ -338,6 +341,9 @@ function App({
             </TabsTrigger>
             <TabsTrigger className="flex-none px-4 py-2" value="journeys">
               Your Journeys
+            </TabsTrigger>
+            <TabsTrigger className="flex-none px-4 py-2" value="marketplace">
+              Marketplace
             </TabsTrigger>
             </div>
             <span className="hidden flex-1 sm:block" />
@@ -529,6 +535,9 @@ function App({
               </aside>
             </div>
           </TabsContent>
+          <TabsContent value="marketplace" className="mt-7">
+            <MarketplacePage onPurchase={() => { profile.retry(); directory.retry(); setItemsRevision((value) => value + 1) }} />
+          </TabsContent>
           <TabsContent value="expeditions" className="mt-7">
             <Status {...expeditions}>
               {expeditions.data && <Expeditions board={expeditions.data} explorerId={explorerId} onChange={(action) => {
@@ -653,6 +662,7 @@ function App({
                 </CardContent>
               </Card>
             </div>
+            <MyItems revision={itemsRevision} />
           </TabsContent>
           <TabsContent value="directory" className="mt-7">
             <section>
