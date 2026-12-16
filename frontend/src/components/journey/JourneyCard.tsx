@@ -1,57 +1,6 @@
-import {
-  Atom,
-  BookOpen,
-  BrainCircuit,
-  ClipboardCheck,
-  CodeXml,
-  Coffee,
-  Compass,
-  Database,
-  Flag,
-  Handshake,
-  Leaf,
-  MessagesSquare,
-  Monitor,
-  Network,
-  Server,
-  ServerCog,
-  ShieldCheck,
-  TrendingUp,
-  Users,
-  Workflow,
-} from "lucide-react"
-import type { LucideIcon } from "lucide-react"
+import { Flag } from "lucide-react"
 import type { Journey } from "@/lib/api"
-
-const styles: Record<string, { icon: LucideIcon; color: string }> = {
-  ai: { icon: BrainCircuit, color: "#c084fc" },
-  api: { icon: CodeXml, color: "#38bdf8" },
-  backend: { icon: ServerCog, color: "#60a5fa" },
-  "career development": { icon: TrendingUp, color: "#fb923c" },
-  collaboration: { icon: Users, color: "#2dd4bf" },
-  communication: { icon: MessagesSquare, color: "#f472b6" },
-  data: { icon: Database, color: "#818cf8" },
-  devops: { icon: Workflow, color: "#fbbf24" },
-  infrastructure: { icon: Server, color: "#22d3ee" },
-  java: { icon: Coffee, color: "#fb923c" },
-  "knowledge sharing": { icon: BookOpen, color: "#facc15" },
-  leadership: { icon: Compass, color: "#fb923c" },
-  mentorship: { icon: Handshake, color: "#fb7185" },
-  quality: { icon: ClipboardCheck, color: "#4ade80" },
-  react: { icon: Atom, color: "#22d3ee" },
-  security: { icon: ShieldCheck, color: "#f87171" },
-  "spring boot": { icon: Leaf, color: "#4ade80" },
-  "technical leadership": { icon: Network, color: "#c084fc" },
-  ui: { icon: Monitor, color: "#34d399" },
-}
-
-const masteryColors: Record<Journey["mastery"], string> = {
-  Unranked: "#94a3b8",
-  Bronze: "#cd7f52",
-  Silver: "#cbd5e1",
-  Gold: "#facc70",
-  Platinum: "#a5f3fc",
-}
+import { journeyStyles, masteryColors } from "./journeyStyles"
 
 // The first point starts the route; the remaining ten are mission checkpoints.
 const points = [
@@ -70,7 +19,7 @@ const points = [
 const route = points.map((point) => point.join(",")).join(" ")
 
 export function JourneyCard({ journey }: { journey: Journey }) {
-  const { icon: Icon, color } = styles[journey.label.toLowerCase()] ?? {
+  const { icon: Icon, color } = journeyStyles[journey.label.toLowerCase()] ?? {
     icon: Flag,
     color: "#94a3b8",
   }

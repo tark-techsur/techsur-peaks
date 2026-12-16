@@ -36,6 +36,12 @@ export type Journey = {
   progressPercentage: number
   mastery: "Unranked" | "Bronze" | "Silver" | "Gold" | "Platinum"
 }
+export type FeaturedMastery = {
+  explorerId: number
+  labelId: number
+  label: string
+  mastery: Exclude<Journey["mastery"], "Unranked">
+}
 export type MissionFilters = {
   search?: string
   difficulty?: string
@@ -121,6 +127,15 @@ export const api = {
     if (!response.ok) throw new Error(response.status === 403 ? "Complete at least 1 Solo Mission before joining an Expedition." : response.status === 409 ? "This Expedition has changed. Please refresh and try again." : "Could not update this Expedition. Please try again.")
   },
   journeys: (signal?: AbortSignal) => get<Journey[]>("/me/journeys", signal),
+  featuredMasteries: (signal?: AbortSignal) => get<FeaturedMastery[]>("/journey-masteries", signal),
+  saveFeaturedMasteries: async (labelIds: number[]) => {
+    const response = await fetch("/api/journey-masteries/me", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...await authHeaders() },
+      body: JSON.stringify({ labelIds }),
+    })
+    if (!response.ok) throw new Error(response.status === 400 ? "Choose up to three Journeys with Bronze mastery or higher." : "Could not save your Journey masteries. Please try again.")
+  },
   uploadPhoto: async (file: File) => {
     const data = new FormData()
     data.append("file", file)

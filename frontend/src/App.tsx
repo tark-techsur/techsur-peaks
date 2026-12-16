@@ -25,6 +25,7 @@ import { MissionDetailsDialog } from "@/components/mission/MissionDetailsDialog"
 import { MissionRewardDialog } from "@/components/mission/MissionRewardDialog"
 import { RankIcon } from "@/components/RankIcon"
 import { JourneyCard } from "@/components/journey/JourneyCard"
+import { FeaturedMasteries, MasteryBadges } from "@/components/journey/FeaturedMasteries"
 import { Expeditions } from "@/components/mission/Expeditions"
 import { OngoingExpeditions } from "@/components/mission/OngoingExpeditions"
 import { ActiveExpeditions } from "@/components/mission/ActiveExpeditions"
@@ -149,7 +150,7 @@ function Profile({
         <p className="font-semibold text-white">
           {data.firstName} {data.lastName}
         </p>
-        <p className="flex items-center gap-1.5 text-xs text-slate-400">
+        <p className="flex items-center gap-1.5 text-s text-slate-400">
           {data.rank} <RankIcon rank={data.rank} />
         </p>
         <p className="text-sm text-slate-400">{data.jobTitle || "Explorer"}</p>
@@ -193,6 +194,7 @@ function App({
   const assignments = useRemote(loadAssignments)
   const completed = useRemote(loadCompleted)
   const journeys = useRemote(api.journeys)
+  const featuredMasteries = useRemote(api.featuredMasteries)
   const expeditions = useRemote(api.expeditions)
   const [boardRevision, setBoardRevision] = useState(0)
   const [completingId, setCompletingId] = useState<number | null>(null)
@@ -238,6 +240,7 @@ function App({
       progress.retry()
       directory.retry()
       journeys.retry()
+      featuredMasteries.retry()
       expeditions.retry()
       setBoardRevision((value) => value + 1)
       return null
@@ -288,7 +291,7 @@ function App({
               </p>
             </div>
           </div>
-          <nav aria-label="Explorer navigation" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400 sm:gap-x-5">
+          <nav aria-label="Explorer navigation" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-400 sm:gap-x-5">
             <button
               className={activeTab === "profile" ? "text-cyan-300" : "hover:text-slate-100"}
               aria-current={activeTab === "profile" ? "page" : undefined}
@@ -301,7 +304,7 @@ function App({
               aria-current={activeTab === "directory" ? "page" : undefined}
               onClick={() => setActiveTab("directory")}
             >
-              Explorers
+              Leaderboard
             </button>
           </nav>
           <button
@@ -387,6 +390,7 @@ function App({
                     <Status {...profile}>
                       {profile.data && <Profile data={profile.data} />}
                     </Status>
+                    {featuredMasteries.data && <div className="mt-4"><MasteryBadges masteries={featuredMasteries.data.filter((item) => item.explorerId === explorerId)} /></div>}
                   </CardContent>
                 </Card>
                 <Card className={panel}>
@@ -548,6 +552,7 @@ function App({
                   profile.retry()
                   progress.retry()
                   journeys.retry()
+                  featuredMasteries.retry()
                   directory.retry()
                   setBoardRevision((value) => value + 1)
                 }
@@ -659,6 +664,16 @@ function App({
                 </CardHeader>
                 <CardContent>
                   <ProgressSection state={progress} />
+                  <Status {...featuredMasteries}>
+                    <Status {...journeys}>
+                      {featuredMasteries.data && journeys.data && <FeaturedMasteries
+                        masteries={featuredMasteries.data.filter((item) => item.explorerId === explorerId)}
+                        journeys={journeys.data}
+                        loading={featuredMasteries.loading || journeys.loading}
+                        onSaved={() => featuredMasteries.retry()}
+                      />}
+                    </Status>
+                  </Status>
                 </CardContent>
               </Card>
             </div>
@@ -682,10 +697,19 @@ function App({
                   {directory.data?.map((explorer) => (
                     <Card key={explorer.id} className={panel}>
                       <CardContent>
-                        <Profile
-                          data={explorer}
-                          photoRevision={photoRevision}
-                        />
+                        <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <Profile
+                            data={explorer}
+                            photoRevision={photoRevision}
+                          />
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-sm font-semibold text-cyan-300">{number(explorer.totalMiles)}</p>
+                          <p className="text-xs text-slate-400">miles</p>
+                        </div>
+                        </div>
+                        {featuredMasteries.data && featuredMasteries.data.some((item) => item.explorerId === explorer.id) && <div className="mt-3 border-t border-slate-800 pt-3"><MasteryBadges masteries={featuredMasteries.data.filter((item) => item.explorerId === explorer.id)} /></div>}
                       </CardContent>
                     </Card>
                   ))}
