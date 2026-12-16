@@ -43,6 +43,15 @@ public interface MissionAssignmentRepository extends JpaRepository<MissionAssign
         @Param("status") MissionAssignmentStatus status
     );
 
+    @Query("select a.explorer.id, l.id, count(distinct a.mission.id) from MissionAssignment a join a.mission.labels l " +
+        "where a.status = :status and a.mission.missionType = com.techsur.peaks.enums.MissionType.SOLO group by a.explorer.id, l.id")
+    List<Object[]> countSoloCompletedByExplorerAndLabel(@Param("status") MissionAssignmentStatus status);
+
+    @Query("select p.explorerId, l.id, count(distinct a.mission.id) from MissionParticipant p " +
+        "join MissionAssignment a on a.id = p.assignmentId join a.mission.labels l " +
+        "where a.status = :status and a.mission.missionType = com.techsur.peaks.enums.MissionType.EXPEDITION group by p.explorerId, l.id")
+    List<Object[]> countExpeditionCompletedByExplorerAndLabel(@Param("status") MissionAssignmentStatus status);
+
     @Modifying
     @Query("delete from MissionAssignment a where a.id = :id and a.explorer.id = :explorerId and a.status = :status")
     int deleteByIdAndExplorerIdAndStatus(
