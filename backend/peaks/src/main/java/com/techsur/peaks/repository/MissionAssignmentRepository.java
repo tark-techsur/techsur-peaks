@@ -29,27 +29,38 @@ public interface MissionAssignmentRepository extends JpaRepository<MissionAssign
     List<MissionAssignment> findByExplorerIdAndStatus(Long explorerId, MissionAssignmentStatus status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select a from MissionAssignment a where a.id = :id and a.explorer.id = :explorerId")
-    Optional<MissionAssignment> findOwnedForUpdate(
-        @Param("id") Long id, 
-        @Param("explorerId") Long explorerId
-    );
+    Optional<MissionAssignment> findWithLockByIdAndExplorerId(Long id, Long explorerId);
 
-    @Query("select l.id, count(distinct a.mission.id) from MissionAssignment a join a.mission.labels l " +
-        "where a.status = :status and ((a.mission.missionType = com.techsur.peaks.enums.MissionType.SOLO and a.explorer.id = :explorerId) or exists " +
-        "(select p.assignmentId from MissionParticipant p where p.assignmentId = a.id and p.explorerId = :explorerId)) group by l.id")
+    @Query("""
+        select l.id, count(distinct a.mission.id)
+        from MissionAssignment a join a.mission.labels l
+        where a.status = :status
+          and ((a.mission.missionType = SOLO and a.explorer.id = :explorerId)
+               or exists (select p.assignmentId from MissionParticipant p
+                          where p.assignmentId = a.id and p.explorerId = :explorerId))
+        group by l.id
+        """)
     List<Object[]> countCompletedByLabel(
         @Param("explorerId") Long explorerId, 
         @Param("status") MissionAssignmentStatus status
     );
 
-    @Query("select a.explorer.id, l.id, count(distinct a.mission.id) from MissionAssignment a join a.mission.labels l " +
-        "where a.status = :status and a.mission.missionType = com.techsur.peaks.enums.MissionType.SOLO group by a.explorer.id, l.id")
+    @Query("""
+        select a.explorer.id, l.id, count(distinct a.mission.id)
+        from MissionAssignment a join a.mission.labels l
+        where a.status = :status and a.mission.missionType = SOLO
+        group by a.explorer.id, l.id
+        """)
     List<Object[]> countSoloCompletedByExplorerAndLabel(@Param("status") MissionAssignmentStatus status);
 
-    @Query("select p.explorerId, l.id, count(distinct a.mission.id) from MissionParticipant p " +
-        "join MissionAssignment a on a.id = p.assignmentId join a.mission.labels l " +
-        "where a.status = :status and a.mission.missionType = com.techsur.peaks.enums.MissionType.EXPEDITION group by p.explorerId, l.id")
+    @Query("""
+        select p.explorerId, l.id, count(distinct a.mission.id)
+        from MissionParticipant p
+        join MissionAssignment a on a.id = p.assignmentId
+        join a.mission.labels l
+        where a.status = :status and a.mission.missionType = EXPEDITION
+        group by p.explorerId, l.id
+        """)
     List<Object[]> countExpeditionCompletedByExplorerAndLabel(@Param("status") MissionAssignmentStatus status);
 
     @Modifying

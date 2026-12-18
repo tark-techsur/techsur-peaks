@@ -65,7 +65,7 @@ public class ExpeditionService {
 
     // All membership and completion changes lock the same mission first.
     private Mission lockMission(long missionId) {
-        Mission mission = missions.findByIdForUpdate(missionId)
+        Mission mission = missions.findWithLockById(missionId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Expedition not found"));
         if (mission.getMissionType() != MissionType.EXPEDITION || mission.getStatus() != MissionStatus.PUBLISHED) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Expedition not found");
@@ -162,7 +162,7 @@ public class ExpeditionService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "All participants must confirm before completion");
         }
         for (MissionParticipant participant : team) {
-            Explorer explorer = explorers.findByIdForUpdate(participant.getExplorerId())
+            Explorer explorer = explorers.findWithLockById(participant.getExplorerId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Explorer not found"));
             MissionReward reward = new MissionReward();
             reward.setAssignmentId(assignment.getId());

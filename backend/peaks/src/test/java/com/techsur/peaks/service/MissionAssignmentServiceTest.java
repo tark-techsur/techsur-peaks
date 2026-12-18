@@ -44,7 +44,7 @@ class MissionAssignmentServiceTest {
         Mission mission = new Mission();
         mission.setId(1L);
         mission.setStatus(MissionStatus.PUBLISHED);
-        when(missions.findByIdForUpdate(1L)).thenReturn(Optional.of(mission));
+        when(missions.findWithLockById(1L)).thenReturn(Optional.of(mission));
         return mission;
     }
 
@@ -164,7 +164,7 @@ class MissionAssignmentServiceTest {
 
         service.resetAssignment(2L, 3L);
 
-        verify(missions).findByIdForUpdate(1L);
+        verify(missions).findWithLockById(1L);
         verify(assignments).deleteByIdAndExplorerIdAndStatus(3L, 2L, MissionAssignmentStatus.ACTIVE);
         assertEquals(100, explorer.getTotalMiles());
         assertEquals(20, explorer.getTicketsBalance());
@@ -193,15 +193,15 @@ class MissionAssignmentServiceTest {
         MissionAssignment assignment = new MissionAssignment();
         assignment.setMission(mission); assignment.setExplorer(explorer);
         assignment.setStatus(MissionAssignmentStatus.ACTIVE);
-        when(assignments.findOwnedForUpdate(3L, 2L)).thenReturn(Optional.of(assignment));
-        when(explorers.findByIdForUpdate(2L)).thenReturn(Optional.of(explorer));
+        when(assignments.findWithLockByIdAndExplorerId(3L, 2L)).thenReturn(Optional.of(assignment));
+        when(explorers.findWithLockById(2L)).thenReturn(Optional.of(explorer));
         service.completeAssignment(3L, 2L);
         var approvedAt = assignment.getApprovedAt();
         service.completeAssignment(3L, 2L);
         assertEquals(MissionAssignmentStatus.APPROVED, assignment.getStatus());
         assertNotNull(approvedAt); assertEquals(approvedAt, assignment.getApprovedAt());
         assertEquals(600, explorer.getTotalMiles()); assertEquals(27, explorer.getTicketsBalance());
-        verify(explorers, times(1)).findByIdForUpdate(2L);
+        verify(explorers, times(1)).findWithLockById(2L);
     }
 
     @Test
@@ -210,9 +210,9 @@ class MissionAssignmentServiceTest {
             () -> service.completeAssignment(3L, 9L)).getStatusCode());
         MissionAssignment assignment = new MissionAssignment();
         assignment.setStatus(MissionAssignmentStatus.SUBMITTED);
-        when(assignments.findOwnedForUpdate(3L, 2L)).thenReturn(Optional.of(assignment));
+        when(assignments.findWithLockByIdAndExplorerId(3L, 2L)).thenReturn(Optional.of(assignment));
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
             () -> service.completeAssignment(3L, 2L)).getStatusCode());
-        verify(explorers, never()).findByIdForUpdate(any());
+        verify(explorers, never()).findWithLockById(any());
     }
 }

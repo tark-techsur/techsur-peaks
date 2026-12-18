@@ -32,7 +32,7 @@ public class MissionAssignmentService {
 
     @Transactional
     public MissionAssignment acceptMission(Long missionId, Long explorerId) {
-        Mission mission = missionRepository.findByIdForUpdate(missionId)
+        Mission mission = missionRepository.findWithLockById(missionId)
             .orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Mission not found with ID: " + missionId));
         Explorer explorer = explorerRepository.findById(explorerId)
@@ -67,7 +67,7 @@ public class MissionAssignmentService {
 
     @Transactional
     public MissionAssignment completeAssignment(Long assignmentId, Long explorerId) {
-        MissionAssignment assignment = assignmentRepository.findOwnedForUpdate(assignmentId, explorerId)
+        MissionAssignment assignment = assignmentRepository.findWithLockByIdAndExplorerId(assignmentId, explorerId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assignment not found"));
         if (assignment.getStatus() != MissionAssignmentStatus.ACTIVE && assignment.getStatus() != MissionAssignmentStatus.APPROVED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only active assignments can be completed");
@@ -76,7 +76,7 @@ public class MissionAssignmentService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Use the Expedition completion workflow");
         }
         if (assignment.getStatus() == MissionAssignmentStatus.APPROVED) return assignment;
-        Explorer explorer = explorerRepository.findByIdForUpdate(explorerId)
+        Explorer explorer = explorerRepository.findWithLockById(explorerId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Explorer not found"));
         Mission mission = assignment.getMission();
         explorer.setTotalMiles(Math.addExact(explorer.getTotalMiles(), mission.getMilesReward()));
@@ -101,7 +101,7 @@ public class MissionAssignmentService {
         if (assignment.getMission().getMissionType() == MissionType.EXPEDITION) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Use the Expedition leave workflow");
         }
-        missionRepository.findByIdForUpdate(assignment.getMission().getId())
+        missionRepository.findWithLockById(assignment.getMission().getId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Mission not found"));
         int deleted = assignmentRepository.deleteByIdAndExplorerIdAndStatus(
             assignmentId, explorerId, MissionAssignmentStatus.ACTIVE);

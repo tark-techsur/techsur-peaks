@@ -58,7 +58,7 @@ public class FeaturedJourneyMasteryService {
                 || new HashSet<>(labelIds).size() != labelIds.size()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select up to three different Journeys");
         }
-        Explorer explorer = explorers.findByIdForUpdate(explorerId)
+        Explorer explorer = explorers.findWithLockById(explorerId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Explorer not found"));
         Map<Long, Long> completed = assignments.countCompletedByLabel(explorerId, MissionAssignmentStatus.APPROVED).stream()
             .collect(Collectors.toMap(row -> (Long) row[0], row -> ((Number) row[1]).longValue()));

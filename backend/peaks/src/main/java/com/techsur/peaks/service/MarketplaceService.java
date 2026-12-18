@@ -43,11 +43,11 @@ public class MarketplaceService {
     @Transactional
     public PurchaseResult purchase(long explorerId, long itemId, int expectedPrice) {
         // Lock the balance before checking ownership so concurrent retries cannot charge twice.
-        Explorer explorer = explorers.findByIdForUpdate(explorerId)
+        Explorer explorer = explorers.findWithLockById(explorerId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Explorer not found"));
         var existing = purchases.findByExplorerIdAndItemId(explorerId, itemId);
         if (existing.isPresent()) return new PurchaseResult(toPurchase(existing.get()), explorer.getTicketsBalance());
-        MarketplaceItem item = items.findByIdForUpdate(itemId)
+        MarketplaceItem item = items.findWithLockById(itemId)
             .filter(MarketplaceItem::isActive)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item is no longer available"));
         if (item.getTicketPrice() != expectedPrice) {
