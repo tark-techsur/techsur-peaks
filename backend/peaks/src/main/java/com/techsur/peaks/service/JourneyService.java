@@ -22,6 +22,7 @@ public class JourneyService {
 
     @Transactional(readOnly = true)
     public List<JourneyResponse> journeys(Long explorerId) {
+        // Journey progress comes from completed Missions grouped by their labels.
         Map<Long, Long> counts = assignments.countCompletedByLabel(explorerId, MissionAssignmentStatus.APPROVED)
             .stream().collect(Collectors.toMap(row -> (Long) row[0], row -> (Long) row[1]));
         return labels.findAll().stream().sorted(Comparator.comparing(label -> label.getName().toLowerCase(java.util.Locale.ROOT)))

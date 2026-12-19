@@ -75,6 +75,7 @@ public class MissionAssignmentService {
         if (assignment.getMission().getMissionType() == MissionType.EXPEDITION) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Use the Expedition completion workflow");
         }
+        // Returning an already approved assignment keeps completion retries from awarding twice.
         if (assignment.getStatus() == MissionAssignmentStatus.APPROVED) return assignment;
         Explorer explorer = explorerRepository.findWithLockById(explorerId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Explorer not found"));

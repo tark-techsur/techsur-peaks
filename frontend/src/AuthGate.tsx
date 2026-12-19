@@ -113,6 +113,7 @@ export function AuthGate() {
       setNeedsProfile(false)
     } catch (err) {
       if (!(err instanceof Error && err.message.includes("(404)"))) throw err
+      // A valid Auth account may still need its separate Peaks Explorer profile.
       setNeedsProfile(true)
       if (
         !createSignupProfile ||

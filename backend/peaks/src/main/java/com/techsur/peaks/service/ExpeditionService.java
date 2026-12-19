@@ -91,6 +91,7 @@ public class ExpeditionService {
         }
         MissionAssignment assignment = assignments.findByMissionId(missionId).orElse(null);
         if (assignment == null) {
+            // The first participant creates the assignment shared by the entire Expedition.
             Explorer explorer = explorers.findById(explorerId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Explorer not found"));
             assignment = new MissionAssignment();
@@ -107,6 +108,7 @@ public class ExpeditionService {
         if (team.stream().anyMatch(p -> p.getExplorerId().equals(explorerId))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Already joined");
         }
+        // Keep the team fixed once anyone has confirmed their work.
         if (team.size() >= 4 || team.stream().anyMatch(p -> p.getConfirmedAt() != null)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Expedition is closed to new participants");
         }
@@ -127,6 +129,7 @@ public class ExpeditionService {
         }
         MissionParticipant member = team.stream().filter(p -> p.getExplorerId().equals(explorerId)).findFirst().orElseThrow();
         participants.delete(member);
+        // An empty team releases the Mission so another group can start it.
         if (team.size() == 1) {
             participants.flush();
             assignments.delete(assignment);
@@ -161,6 +164,7 @@ public class ExpeditionService {
         if (assignment.getStatus() != MissionAssignmentStatus.ACTIVE || team.size() < 2 || team.stream().anyMatch(p -> p.getConfirmedAt() == null)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "All participants must confirm before completion");
         }
+        // Award each participant the full reward and record it in the same transaction.
         for (MissionParticipant participant : team) {
             Explorer explorer = explorers.findWithLockById(participant.getExplorerId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Explorer not found"));

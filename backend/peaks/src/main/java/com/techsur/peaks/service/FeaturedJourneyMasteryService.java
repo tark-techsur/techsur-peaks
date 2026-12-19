@@ -35,6 +35,7 @@ public class FeaturedJourneyMasteryService {
     public List<FeaturedMastery> list() {
         List<FeaturedJourneyMastery> selections = featured.findAllByOrderByExplorerIdAscPositionAsc();
         if (selections.isEmpty()) return List.of();
+        // Recalculate the displayed tier so a featured badge upgrades with Journey progress.
         Map<ExplorerLabel, Long> counts = new HashMap<>();
         addCounts(counts, assignments.countSoloCompletedByExplorerAndLabel(MissionAssignmentStatus.APPROVED));
         addCounts(counts, assignments.countExpeditionCompletedByExplorerAndLabel(MissionAssignmentStatus.APPROVED));

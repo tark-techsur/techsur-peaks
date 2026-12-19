@@ -42,6 +42,7 @@ function useRemote<T>(load: (signal: AbortSignal) => Promise<T>) {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
+    // Keep existing data visible during refreshes and ignore responses after cleanup.
     setState((previous) => ({ ...previous, error: null, loading: previous.data === null }))
     load(controller.signal)
       .then((data) => {
