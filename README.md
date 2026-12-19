@@ -15,7 +15,10 @@ TechSur Peaks is a learning and collaboration prototype. Explorers complete Miss
 | Database migrations | Flyway |
 | Profile photos | Optional S3-compatible object storage |
 | Testing and tools | JUnit, Mockito, H2, Maven, npm, Oxlint |
+<<<<<<< HEAD
 | AI-assisted development | OpenAI Codex |
+=======
+>>>>>>> 4aa505d40e6337a9cd8724ba5b6f6e177eec7669
 
 The React frontend calls the Spring Boot API. The backend connects to PostgreSQL and validates authentication tokens issued by Neon Auth.
 
@@ -32,6 +35,7 @@ The React frontend calls the Spring Boot API. The backend connects to PostgreSQL
 ### 1. Prepare a development database and Neon Auth
 
 1. Create an account at [Neon](https://console.neon.tech/) and create a project, or use an authorized development branch in an existing project.
+<<<<<<< HEAD
 2. In the Neon Console, select **Connect**, then choose the branch, database, and role you want to use. The default database, often named `neondb`, is fine; you do not need to create one called `techsur_peaks`.
 3. Note the hostname, database name, role (username), and role password for the backend configuration below. Neon's [connection guide](https://neon.com/docs/connect/connect-from-any-app) shows where to find these values.
 
@@ -43,6 +47,12 @@ The React frontend calls the Spring Boot API. The backend connects to PostgreSQL
 4. Neon automatically allows `http://localhost:5173` and other localhost ports. If you use a different hostname and receive an origin error, check **Auth → Configuration → Domains** and add the exact origin if needed. See [trusted domains](https://neon.com/docs/auth/guides/configure-domains).
 
 Neon Auth handles sign-up and verification; Peaks' code-entry screen alone does not enforce verification. Neon can send verification codes using its shared email provider for local development.
+=======
+2. In the Neon Console, select **Connect**, then select the branch, database, and role you want to use. Note the hostname, database name, role (username), and role password. Neon's [connection guide](https://neon.com/docs/connect/connect-from-any-app) shows where to find these values.
+3. Enable Managed Better Auth for that same database branch and copy its Auth base URL. See the [Neon Auth overview](https://neon.com/docs/auth/overview) for setup.
+
+Configure the frontend origin, normally `http://localhost:5173`, as a trusted origin in Neon Auth. Enable email/password sign-in and email verification with verification codes. These settings must be enforced in Neon Auth; the code-entry screen alone does not enforce verification.
+>>>>>>> 4aa505d40e6337a9cd8724ba5b6f6e177eec7669
 
 Use a fresh or dedicated development database. A branch copied from an existing branch can include its existing data and migration history; creating a branch does not necessarily produce an empty database. Flyway applies pending migrations automatically when the backend starts. Some historical migrations refresh Mission data, delete Mission assignments, and reset Explorer reward balances; do not point a new setup at shared data without reviewing the pending migrations.
 
@@ -79,7 +89,11 @@ Create `frontend/.env.local` and replace the placeholder with the same Neon Auth
 VITE_NEON_AUTH_URL=https://<your-neon-auth-base-url>
 ```
 
+<<<<<<< HEAD
 The `VITE_` URL is exposed to the browser and must not contain a secret. Restart the frontend after changing it.
+=======
+The `VITE_` URL is exposed to the browser and must not contain a secret. Restart the frontend after changing it. If Vite starts on a different port, add that exact origin to Neon Auth's trusted origins.
+>>>>>>> 4aa505d40e6337a9cd8724ba5b6f6e177eec7669
 
 When starting both services with `start-dev.sh`, the script also exports the backend's `NEON_AUTH_URL` as `VITE_NEON_AUTH_URL`, so both services use the same Auth branch. Keep `frontend/.env.local` configured for times when you run Vite separately.
 
