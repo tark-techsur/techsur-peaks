@@ -28,6 +28,18 @@ trap 'exit 130' INT TERM
 command -v npm >/dev/null || { echo 'npm is required.' >&2; exit 1; }
 command -v curl >/dev/null || { echo 'curl is required.' >&2; exit 1; }
 
+# Export local settings for the backend and keep Vite on the same Auth branch.
+set -a
+source "$BACKEND_DIR/.env"
+set +a
+for variable in DB_URL DB_USERNAME DB_PASSWORD NEON_AUTH_URL; do
+    if [[ -z "${!variable:-}" ]]; then
+        echo "Missing $variable in backend/peaks/.env" >&2
+        exit 1
+    fi
+done
+export VITE_NEON_AUTH_URL="$NEON_AUTH_URL"
+
 if curl -s --max-time 2 -o /dev/null http://localhost:8080/api/missions; then
     echo 'A server is already responding on port 8080. Stop it before starting.' >&2
     exit 1
@@ -37,9 +49,6 @@ BACKEND_LOG="$(mktemp "${TMPDIR:-/tmp}/techsur-backend.XXXXXX")"
 echo "Starting backend; log: $BACKEND_LOG"
 (
     cd "$BACKEND_DIR"
-    set -a
-    source .env
-    set +a
     exec bash ./mvnw spring-boot:run
 ) >"$BACKEND_LOG" 2>&1 &
 BACKEND_PID=$!
