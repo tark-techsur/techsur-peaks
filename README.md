@@ -1,6 +1,8 @@
 # TechSur Peaks
 
-TechSur Peaks is a learning and collaboration prototype. Explorers complete Missions, track Journey progress, and earn tickets for the prototype Marketplace.
+TechSur Peaks began with an idea: combine personal growth with a sense of accomplishment. Its name draws inspiration from climbing a mountain—every step forward brings you closer to the summit.
+
+TechSur Peaks is a learning and collaboration prototype where Explorers complete Missions, track their progress through Journeys, and earn tickets to spend in the Marketplace. Expeditions bring Explorers together to collaborate toward a shared goal.
 
 ## Tech stack
 
